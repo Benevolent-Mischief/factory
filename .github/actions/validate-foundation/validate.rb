@@ -108,8 +108,8 @@ workflow_path = ROOT.join(".github/workflows/validate.yml")
 if workflow_path.file?
   workflow = workflow_path.read
   ERRORS << ".github/workflows/validate.yml: must not use pull_request_target" if workflow.match?(/pull_request_target/)
-  secret_context = workflow.scan(/\$\{\{((?:'(?:''|[^'])*'|[^'])*?)\}\}/m).any? do |expression|
-    expression.first.gsub(/'(?:''|[^'])*'/, "").match?(/(?<![.\w-])secrets\b/i)
+  secret_context = workflow.scan(/\$\{\{((?:'(?:''|[^'])*+'|[^'])*?)\}\}/m).any? do |expression|
+    expression.first.gsub(/'(?:''|[^'])*+'/, "").match?(/(?<![.\w-])secrets\b/i)
   end
   ERRORS << ".github/workflows/validate.yml: must not reference secrets" if secret_context || workflow.match?(/\bsecrets\s*(?:\.|\[)/i)
   begin
