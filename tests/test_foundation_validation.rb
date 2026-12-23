@@ -108,6 +108,62 @@ class FoundationValidationTest < Minitest::Test
     end
   end
 
+  def test_unnamed_action_step_must_be_pinned
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      original = File.read(workflow)
+      ["", " # checkout"].each do |comment|
+        File.write(workflow, original + "      - uses: actions/checkout@v4#{comment}\n")
+
+        _stdout, stderr, status = run_validator(directory)
+
+        refute status.success?
+        assert_includes stderr, "Action is not pinned to a full commit SHA: actions/checkout@v4"
+      end
+
+      File.write(workflow, original + "      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # checkout\n")
+      stdout, stderr, status = run_validator(directory)
+
+      assert status.success?, "#{stdout}\n#{stderr}"
+    end
+  end
+
+  def test_reusable_workflow_job_secrets_are_rejected
+    ["inherit", "{TOKEN: placeholder}", "\n      TOKEN: placeholder"].each do |secrets|
+      Dir.mktmpdir do |directory|
+        copy_repository(directory)
+        workflow = File.join(directory, ".github/workflows/validate.yml")
+        content = File.read(workflow) +
+          "  reusable:\n" \
+          "    uses: example/project/.github/workflows/reusable.yml@11bd71901bbe5b1630ceea73d27597364c9af683\n" \
+          "    secrets: #{secrets}\n"
+        File.write(workflow, content)
+
+        _stdout, stderr, status = run_validator(directory)
+
+        refute status.success?, "secrets: #{secrets}"
+        assert_includes stderr, "must not pass job secrets"
+      end
+    end
+  end
+
+  def test_secret_references_are_rejected
+    ["secrets.TOKEN", "secrets['TOKEN']", 'secrets["TOKEN"]', "secrets [ 'TOKEN' ]"].each do |reference|
+      Dir.mktmpdir do |directory|
+        copy_repository(directory)
+        workflow = File.join(directory, ".github/workflows/validate.yml")
+        content = File.read(workflow).sub("          GIT_DEFAULT_HASH: sha256", "          GIT_DEFAULT_HASH: ${{ #{reference} }}")
+        File.write(workflow, content)
+
+        _stdout, stderr, status = run_validator(directory)
+
+        refute status.success?, reference
+        assert_includes stderr, "must not reference secrets"
+      end
+    end
+  end
+
   def test_hyphenated_write_permission_is_rejected
     Dir.mktmpdir do |directory|
       copy_repository(directory)

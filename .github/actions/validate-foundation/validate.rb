@@ -108,16 +108,20 @@ workflow_path = ROOT.join(".github/workflows/validate.yml")
 if workflow_path.file?
   workflow = workflow_path.read
   ERRORS << ".github/workflows/validate.yml: must not use pull_request_target" if workflow.match?(/pull_request_target/)
-  action_refs = workflow.scan(/^\s*uses:\s*([^\s#]+)\s*$/).flatten
+  action_refs = workflow.scan(/^\s*(?:-\s+)?uses:\s*([^\s#]+)(?:[ \t]+#.*)?[ \t]*$/).flatten
   action_refs.each do |reference|
     ERRORS << "Action is not pinned to a full commit SHA: #{reference}" unless reference.match?(/@(?:[0-9a-f]{40})\z/)
   end
   ERRORS << ".github/workflows/validate.yml: expected at least one pinned external Action" if action_refs.empty?
-  ERRORS << ".github/workflows/validate.yml: must not reference secrets" if workflow.match?(/\bsecrets\./i)
+  ERRORS << ".github/workflows/validate.yml: must not reference secrets" if workflow.match?(/\bsecrets\s*(?:\.|\[)/i)
   begin
     workflow_document = YAML.safe_load(workflow, permitted_classes: [], aliases: false)
     if permission_blocks(workflow_document).any? { |permissions| grants_write?(permissions) }
       ERRORS << ".github/workflows/validate.yml: permissions must not grant write access"
+    end
+    jobs = workflow_document["jobs"] if workflow_document.is_a?(Hash)
+    if jobs.is_a?(Hash) && jobs.values.any? { |job| job.is_a?(Hash) && job.key?("secrets") }
+      ERRORS << ".github/workflows/validate.yml: must not pass job secrets"
     end
   rescue Psych::Exception => error
     ERRORS << ".github/workflows/validate.yml: invalid YAML (#{error.class})"
