@@ -59,4 +59,35 @@ class FoundationValidationTest < Minitest::Test
       assert_includes stderr, "profiles/quality-engineer.md: missing Permissions"
     end
   end
+
+  def test_privileged_pull_request_trigger_is_rejected
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      content = File.read(workflow).sub("  push:", "  pull_request_target:\n    branches: [main]\n  push:")
+      File.write(workflow, content)
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "must not use pull_request_target"
+    end
+  end
+
+  def test_action_tag_is_rejected
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      content = File.read(workflow).sub(
+        "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "actions/checkout@v4"
+      )
+      File.write(workflow, content)
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "Action is not pinned to a full commit SHA"
+    end
+  end
 end
