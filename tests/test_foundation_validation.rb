@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "fileutils"
+require "open3"
+require "tmpdir"
+
+ROOT = File.expand_path("..", __dir__)
+VALIDATOR = File.join(ROOT, ".github/actions/validate-foundation/validate.rb")
+
+class FoundationValidationTest < Minitest::Test
+  def run_validator(root = ROOT)
+    Open3.capture3("ruby", VALIDATOR, root)
+  end
+
+  def copy_repository(directory)
+    paths = %w[README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE docs profiles skills .github tests]
+    FileUtils.cp_r(paths.map { |path| File.join(ROOT, path) }, directory)
+  end
+
+  def test_repository_foundation_is_valid
+    stdout, stderr, status = run_validator
+
+    assert status.success?, "#{stdout}\n#{stderr}"
+    assert_includes stdout, "Foundation structure is valid."
+  end
+
+  def test_each_role_contract_has_the_required_sections
+    fields = ["Purpose", "Inputs", "Outputs", "Permissions", "Constraints", "Escalation conditions", "Completion criteria"]
+    roles = %w[product-analyst ux-designer software-architect engineering-agent quality-engineer security-engineer code-reviewer]
+
+    roles.each do |role|
+      content = File.read(File.join(ROOT, "profiles/#{role}.md"))
+      fields.each { |field| assert_match(/^## #{Regexp.escape(field)}\s*$/, content, "#{role} missing #{field}") }
+    end
+  end
+
+  def test_missing_role_contract_is_reported
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      FileUtils.rm(File.join(directory, "profiles/ux-designer.md"))
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "Missing required file: profiles/ux-designer.md"
+    end
+  end
+
+  def test_missing_role_section_is_reported
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      profile = File.join(directory, "profiles/quality-engineer.md")
+      File.write(profile, File.read(profile).sub(/^## Permissions$/, "## Authority"))
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "profiles/quality-engineer.md: missing Permissions"
+    end
+  end
+end
