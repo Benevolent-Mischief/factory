@@ -129,6 +129,38 @@ class FoundationValidationTest < Minitest::Test
     end
   end
 
+  def test_flow_and_quoted_action_references_are_validated
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      original = File.read(workflow)
+      sha = "11bd71901bbe5b1630ceea73d27597364c9af683"
+      [
+        "      - {uses: actions/checkout@v4}\n",
+        "  reusable: {uses: example/project/.github/workflows/reusable.yml@v4}\n"
+      ].each do |entry|
+        File.write(workflow, original + entry)
+
+        _stdout, stderr, status = run_validator(directory)
+
+        refute status.success?, entry
+        assert_includes stderr, "Action is not pinned to a full commit SHA"
+      end
+
+      [
+        "      - {uses: 'actions/checkout@#{sha}'}\n",
+        "      - uses: \"actions/checkout@#{sha}\"\n",
+        "  reusable: {uses: 'example/project/.github/workflows/reusable.yml@#{sha}'}\n"
+      ].each do |entry|
+        File.write(workflow, original + entry)
+
+        stdout, stderr, status = run_validator(directory)
+
+        assert status.success?, "#{entry}\n#{stdout}\n#{stderr}"
+      end
+    end
+  end
+
   def test_reusable_workflow_job_secrets_are_rejected
     ["inherit", "{TOKEN: placeholder}", "\n      TOKEN: placeholder"].each do |secrets|
       Dir.mktmpdir do |directory|
@@ -149,7 +181,8 @@ class FoundationValidationTest < Minitest::Test
   end
 
   def test_secret_references_are_rejected
-    ["secrets.TOKEN", "secrets['TOKEN']", 'secrets["TOKEN"]', "secrets [ 'TOKEN' ]"].each do |reference|
+    ["secrets.TOKEN", "secrets['TOKEN']", 'secrets["TOKEN"]', "secrets [ 'TOKEN' ]",
+     "toJSON(secrets)", "secrets", "toJSON(SECRETS)", "format('}}', secrets)"].each do |reference|
       Dir.mktmpdir do |directory|
         copy_repository(directory)
         workflow = File.join(directory, ".github/workflows/validate.yml")
@@ -161,6 +194,19 @@ class FoundationValidationTest < Minitest::Test
         refute status.success?, reference
         assert_includes stderr, "must not reference secrets"
       end
+    end
+  end
+
+  def test_secret_word_in_expression_string_is_allowed
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      content = File.read(workflow).sub("          GIT_DEFAULT_HASH: sha256", "          GIT_DEFAULT_HASH: ${{ 'secrets' }}")
+      File.write(workflow, content)
+
+      stdout, stderr, status = run_validator(directory)
+
+      assert status.success?, "#{stdout}\n#{stderr}"
     end
   end
 

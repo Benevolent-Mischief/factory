@@ -108,18 +108,35 @@ workflow_path = ROOT.join(".github/workflows/validate.yml")
 if workflow_path.file?
   workflow = workflow_path.read
   ERRORS << ".github/workflows/validate.yml: must not use pull_request_target" if workflow.match?(/pull_request_target/)
-  action_refs = workflow.scan(/^\s*(?:-\s+)?uses:\s*([^\s#]+)(?:[ \t]+#.*)?[ \t]*$/).flatten
-  action_refs.each do |reference|
-    ERRORS << "Action is not pinned to a full commit SHA: #{reference}" unless reference.match?(/@(?:[0-9a-f]{40})\z/)
+  secret_context = workflow.scan(/\$\{\{((?:'(?:''|[^'])*'|[^'])*?)\}\}/m).any? do |expression|
+    expression.first.gsub(/'(?:''|[^'])*'/, "").match?(/(?<![.\w-])secrets\b/i)
   end
-  ERRORS << ".github/workflows/validate.yml: expected at least one pinned external Action" if action_refs.empty?
-  ERRORS << ".github/workflows/validate.yml: must not reference secrets" if workflow.match?(/\bsecrets\s*(?:\.|\[)/i)
+  ERRORS << ".github/workflows/validate.yml: must not reference secrets" if secret_context || workflow.match?(/\bsecrets\s*(?:\.|\[)/i)
   begin
     workflow_document = YAML.safe_load(workflow, permitted_classes: [], aliases: false)
     if permission_blocks(workflow_document).any? { |permissions| grants_write?(permissions) }
       ERRORS << ".github/workflows/validate.yml: permissions must not grant write access"
     end
     jobs = workflow_document["jobs"] if workflow_document.is_a?(Hash)
+    action_refs = []
+    if jobs.is_a?(Hash)
+      jobs.each_value do |job|
+        next unless job.is_a?(Hash)
+
+        action_refs << job["uses"] if job.key?("uses")
+        if job["steps"].is_a?(Array)
+          job["steps"].each do |step|
+            action_refs << step["uses"] if step.is_a?(Hash) && step.key?("uses")
+          end
+        end
+      end
+    end
+    action_refs.each do |reference|
+      unless reference.is_a?(String) && reference.match?(/@(?:[0-9a-f]{40})\z/)
+        ERRORS << "Action is not pinned to a full commit SHA: #{reference}"
+      end
+    end
+    ERRORS << ".github/workflows/validate.yml: expected at least one pinned external Action" if action_refs.empty?
     if jobs.is_a?(Hash) && jobs.values.any? { |job| job.is_a?(Hash) && job.key?("secrets") }
       ERRORS << ".github/workflows/validate.yml: must not pass job secrets"
     end
