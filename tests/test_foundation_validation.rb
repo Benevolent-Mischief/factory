@@ -90,4 +90,32 @@ class FoundationValidationTest < Minitest::Test
       assert_includes stderr, "Action is not pinned to a full commit SHA"
     end
   end
+
+  def test_hyphenated_write_permission_is_rejected
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      content = File.read(workflow).sub("  contents: read\n", "  contents: read\n  pull-requests: write\n")
+      File.write(workflow, content)
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "permissions must not grant write access"
+    end
+  end
+
+  def test_write_all_permission_is_rejected
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      content = File.read(workflow).sub("permissions:\n  contents: read", "permissions: write-all")
+      File.write(workflow, content)
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "permissions must not grant write access"
+    end
+  end
 end

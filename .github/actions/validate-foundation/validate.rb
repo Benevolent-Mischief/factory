@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "pathname"
+require "yaml"
 
 ROOT = Pathname.new(ARGV.fetch(0, ".")).expand_path
 ERRORS = []
@@ -18,6 +19,26 @@ def require_content(path, patterns)
   patterns.each do |description, pattern|
     ERRORS << "#{path}: missing #{description}" unless content.match?(pattern)
   end
+end
+
+def permission_blocks(value, blocks = [])
+  case value
+  when Hash
+    value.each do |key, nested_value|
+      blocks << nested_value if key == "permissions"
+      permission_blocks(nested_value, blocks)
+    end
+  when Array
+    value.each { |nested_value| permission_blocks(nested_value, blocks) }
+  end
+  blocks
+end
+
+def grants_write?(permissions)
+  return permissions.casecmp("write-all").zero? if permissions.is_a?(String)
+  return false unless permissions.is_a?(Hash)
+
+  permissions.values.any? { |level| level.to_s.casecmp("write").zero? }
 end
 
 role_fields = [
@@ -93,7 +114,14 @@ if workflow_path.file?
   end
   ERRORS << ".github/workflows/validate.yml: expected at least one pinned external Action" if action_refs.empty?
   ERRORS << ".github/workflows/validate.yml: must not reference secrets" if workflow.match?(/\bsecrets\./i)
-  ERRORS << ".github/workflows/validate.yml: permissions must not grant write access" if workflow.match?(/^\s+\w+:\s+write\s*$/)
+  begin
+    workflow_document = YAML.safe_load(workflow, permitted_classes: [], aliases: false)
+    if permission_blocks(workflow_document).any? { |permissions| grants_write?(permissions) }
+      ERRORS << ".github/workflows/validate.yml: permissions must not grant write access"
+    end
+  rescue Psych::Exception => error
+    ERRORS << ".github/workflows/validate.yml: invalid YAML (#{error.class})"
+  end
 end
 
 if ERRORS.empty?
