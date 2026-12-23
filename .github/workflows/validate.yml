@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        env:
+          GIT_DEFAULT_HASH: sha256
       - name: Run structural tests
         run: ruby tests/test_foundation_validation.rb
       - name: Validate foundation structure

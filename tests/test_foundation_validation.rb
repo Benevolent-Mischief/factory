@@ -4,6 +4,7 @@ require "minitest/autorun"
 require "fileutils"
 require "open3"
 require "tmpdir"
+require "yaml"
 
 ROOT = File.expand_path("..", __dir__)
 VALIDATOR = File.join(ROOT, ".github/actions/validate-foundation/validate.rb")
@@ -23,6 +24,22 @@ class FoundationValidationTest < Minitest::Test
 
     assert status.success?, "#{stdout}\n#{stderr}"
     assert_includes stdout, "Foundation structure is valid."
+  end
+
+  def test_checkout_initializes_sha256_repository
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/validate.yml"))
+    checkout = workflow.fetch("jobs").fetch("validate").fetch("steps").find { |step| step.fetch("uses", "").start_with?("actions/checkout@") }
+    refute_nil checkout
+    env = checkout.fetch("env")
+    assert_equal "sha256", env.fetch("GIT_DEFAULT_HASH")
+
+    Dir.mktmpdir do |directory|
+      _stdout, stderr, status = Open3.capture3(env, "git", "init", "--quiet", directory)
+      assert status.success?, stderr
+      stdout, stderr, status = Open3.capture3("git", "-C", directory, "rev-parse", "--show-object-format")
+      assert status.success?, stderr
+      assert_equal "sha256", stdout.strip
+    end
   end
 
   def test_each_role_contract_has_the_required_sections
