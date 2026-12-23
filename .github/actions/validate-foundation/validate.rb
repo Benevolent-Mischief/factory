@@ -101,8 +101,7 @@ require_content("docs/governance.md", [
 
 require_content(".github/workflows/validate.yml", [
   ["pull_request trigger", /^\s+pull_request:\s*$/],
-  ["main push trigger", /^\s+push:\s*\n\s+branches:\s*\[main\]/],
-  ["read-only contents permission", /^\s+contents:\s+read\s*$/]
+  ["main push trigger", /^\s+push:\s*\n\s+branches:\s*\[main\]/]
 ])
 workflow_path = ROOT.join(".github/workflows/validate.yml")
 if workflow_path.file?
@@ -124,10 +123,15 @@ if workflow_path.file?
         context_reference = expressions.any? do |expression|
           expression.first.gsub(/'(?:''|[^'])*+'/, "").match?(/(?<![.\w-])secrets\b/i)
         end
-        secret_context ||= context_reference || value.match?(/\bsecrets\s*(?:\.|\[)/i)
+        secret_context ||= context_reference
       end
     end
     ERRORS << ".github/workflows/validate.yml: must not reference secrets" if secret_context
+    permissions = workflow_document["permissions"] if workflow_document.is_a?(Hash)
+    unless permissions.is_a?(Hash) && permissions["contents"] == "read" &&
+           permissions.values.all? { |level| %w[read none].include?(level) }
+      ERRORS << ".github/workflows/validate.yml: workflow permissions must explicitly grant read-only contents access"
+    end
     if permission_blocks(workflow_document).any? { |permissions| grants_write?(permissions) }
       ERRORS << ".github/workflows/validate.yml: permissions must not grant write access"
     end

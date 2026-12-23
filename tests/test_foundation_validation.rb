@@ -197,16 +197,42 @@ class FoundationValidationTest < Minitest::Test
     end
   end
 
-  def test_secret_word_in_expression_string_is_allowed
+  def test_secret_text_without_context_access_is_allowed
     Dir.mktmpdir do |directory|
       copy_repository(directory)
       workflow = File.join(directory, ".github/workflows/validate.yml")
-      content = File.read(workflow).sub("          GIT_DEFAULT_HASH: sha256", "          GIT_DEFAULT_HASH: ${{ 'secrets' }}")
-      File.write(workflow, content)
+      original = File.read(workflow)
+      ["${{ 'secrets' }}", "${{ 'secrets.TOKEN' }}", "${{ 'secrets[''TOKEN'']' }}",
+       "cat docs/secrets.md"].each do |text|
+        content = original.sub("          GIT_DEFAULT_HASH: sha256", "          GIT_DEFAULT_HASH: #{text}")
+        File.write(workflow, content)
 
-      stdout, stderr, status = run_validator(directory)
+        stdout, stderr, status = run_validator(directory)
 
-      assert status.success?, "#{stdout}\n#{stderr}"
+        assert status.success?, "#{text}\n#{stdout}\n#{stderr}"
+      end
+    end
+  end
+
+  def test_workflow_requires_explicit_read_only_permissions
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      workflow = File.join(directory, ".github/workflows/validate.yml")
+      original = File.read(workflow)
+      [
+        "",
+        "permissions: {}\n\n",
+        "permissions:\n  contents: write\n\n"
+      ].each do |permissions|
+        content = original.sub("permissions:\n  contents: read\n\n", permissions) +
+          "  another:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+        File.write(workflow, content)
+
+        _stdout, stderr, status = run_validator(directory)
+
+        refute status.success?, permissions
+        assert_includes stderr, "workflow permissions must explicitly grant read-only contents access"
+      end
     end
   end
 
