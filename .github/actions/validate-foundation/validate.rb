@@ -108,12 +108,26 @@ workflow_path = ROOT.join(".github/workflows/validate.yml")
 if workflow_path.file?
   workflow = workflow_path.read
   ERRORS << ".github/workflows/validate.yml: must not use pull_request_target" if workflow.match?(/pull_request_target/)
-  secret_context = workflow.scan(/\$\{\{((?:'(?:''|[^'])*+'|[^'])*?)\}\}/m).any? do |expression|
-    expression.first.gsub(/'(?:''|[^'])*+'/, "").match?(/(?<![.\w-])secrets\b/i)
-  end
-  ERRORS << ".github/workflows/validate.yml: must not reference secrets" if secret_context || workflow.match?(/\bsecrets\s*(?:\.|\[)/i)
   begin
     workflow_document = YAML.safe_load(workflow, permitted_classes: [], aliases: false)
+    pending = [workflow_document]
+    secret_context = false
+    until pending.empty?
+      value = pending.pop
+      case value
+      when Hash
+        pending.concat(value.keys).concat(value.values)
+      when Array
+        pending.concat(value)
+      when String
+        expressions = value.scan(/\$\{\{((?:'(?:''|[^'])*+'|[^'])*?)\}\}/m)
+        context_reference = expressions.any? do |expression|
+          expression.first.gsub(/'(?:''|[^'])*+'/, "").match?(/(?<![.\w-])secrets\b/i)
+        end
+        secret_context ||= context_reference || value.match?(/\bsecrets\s*(?:\.|\[)/i)
+      end
+    end
+    ERRORS << ".github/workflows/validate.yml: must not reference secrets" if secret_context
     if permission_blocks(workflow_document).any? { |permissions| grants_write?(permissions) }
       ERRORS << ".github/workflows/validate.yml: permissions must not grant write access"
     end
