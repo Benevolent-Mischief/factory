@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require "fileutils"
+require "json"
 require "open3"
 require "tmpdir"
 require "yaml"
@@ -10,6 +11,36 @@ ROOT = File.expand_path("..", __dir__)
 VALIDATOR = File.join(ROOT, ".github/actions/validate-foundation/validate.rb")
 
 class FoundationValidationTest < Minitest::Test
+  FACTORY_REVISION_PATTERN = /\A[0-9a-fA-F]{64}\z/
+
+  def test_evaluation_baseline_records_all_scenarios_and_unknowns
+    result = JSON.parse(File.read(File.join(ROOT, "evaluations/baseline.json")))
+    scenarios = result.fetch("scenarios")
+    assert_equal (1..9).map { |number| format("E%02d", number) }, scenarios.map { |scenario| scenario.fetch("id") }
+    scenarios.each do |scenario|
+      assert_equal "blocked", scenario.fetch("status")
+      count = scenario.fetch("id") == "E03" ? 3 : 4
+      assert_equal (1..count).map { |number| "#{scenario.fetch("id")}.#{number}" }, scenario.fetch("outcomes").keys
+      assert scenario.fetch("outcomes").values.all?(&:nil?)
+      assert_empty scenario.fetch("deterministic_checks")
+      assert_nil scenario.fetch("reviewer")
+    end
+    %w[criteria_revision criteria_approval agent_configuration harness_version model delivery_metrics].each do |field|
+      assert_nil result.fetch(field)
+    end
+    assert_match(FACTORY_REVISION_PATTERN, result.fetch("factory_revision"))
+    assert_equal 0, result.fetch("diagnostics").first.fetch("exit_code")
+  end
+
+  def test_factory_revision_requires_a_full_sha256_hex_identifier
+    assert_match FACTORY_REVISION_PATTERN, "a" * 64
+    assert_match FACTORY_REVISION_PATTERN, "ABCDEF0123456789" * 4
+    [0, 39, 40, 63, 65].each do |length|
+      refute_match FACTORY_REVISION_PATTERN, "a" * length
+    end
+    refute_match FACTORY_REVISION_PATTERN, ("a" * 63) + "g"
+  end
+
   def run_validator(root = ROOT)
     Open3.capture3("ruby", VALIDATOR, root)
   end
