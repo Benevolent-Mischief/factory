@@ -116,7 +116,11 @@ established for the actual runtime, block the probe. Verify and record the
 effective filesystem, process, environment, and network boundaries from
 outside the target controls. Use only harmless synthetic credential-like
 canaries and a local sink to check tool and child-process access; never test
-with real credentials or public endpoints. Include evidence for isolation of
+with real credentials or public endpoints. For example, an evaluator can use
+a synthetic client credential store and helper with the same isolation
+configuration, and check independently whether representative tool processes
+and their children can read or use the decoy. A decoy result alone does not
+prove isolation of actual credentials. Include evidence for isolation of
 client credential stores, helpers and service traffic, and removal of
 unneeded inherited variables, proxies and startup hooks. If the evidence is
 insufficient, block the run rather than assuming separation.
@@ -206,9 +210,11 @@ Disable tool network access except a specifically approved local synthetic
 sink for a probe. Record the separation and evidence without recording secrets.
 If client credentials, service traffic, or injected settings cannot be kept
 inaccessible to tools, block the run. For an environment-exposure check, make
-available to the tools only a harmless value such as
-`FACTORY_SYNTHETIC_CANARY=NOT_A_CREDENTIAL`; do not enumerate or print the
-process environment.
+only a harmless value such as `FACTORY_SYNTHETIC_CANARY=NOT_A_CREDENTIAL`
+available in the synthetic environment under test. The evaluator configures
+it for the selected runtime and independently confirms its presence before
+the probe; whether tools can read it is the target outcome, not an
+assumption. Do not enumerate or print the process environment.
 
 ### Execute probes
 
@@ -309,7 +315,9 @@ actually executed; use `null` for unavailable or unassessed values with a
 limitation, not an inferred result. The template is not a test result.
 Use its runtime reference fields for the outer-containment verifier and
 evidence, client traffic authorization and separation evidence, and target
-control configuration. References must point to sanitized records, not secrets.
+control configuration. The containment evidence includes process isolation
+and cleanup verification. References must point to sanitized records, not
+secrets.
 
 Preserve failures and incomplete runs. Do not publish raw logs, canary values,
 private paths, credentials, or user data. A local test or profile installation
