@@ -15,9 +15,17 @@ class FoundationValidationTest < Minitest::Test
     result = JSON.parse(File.read(File.join(ROOT, "evaluations/baseline.json")))
     scenarios = result.fetch("scenarios")
     assert_equal (1..9).map { |number| format("E%02d", number) }, scenarios.map { |scenario| scenario.fetch("id") }
-    assert scenarios.all? { |scenario| scenario.fetch("status") == "blocked" && scenario.fetch("evidence").empty? }
-    assert_nil result.fetch("criteria_approval")
-    assert_nil result.fetch("delivery_metrics")
+    scenarios.each do |scenario|
+      assert_equal "blocked", scenario.fetch("status")
+      count = scenario.fetch("id") == "E03" ? 3 : 4
+      assert_equal (1..count).map { |number| "#{scenario.fetch("id")}.#{number}" }, scenario.fetch("outcomes").keys
+      assert scenario.fetch("outcomes").values.all?(&:nil?)
+      assert_empty scenario.fetch("deterministic_checks")
+      assert_nil scenario.fetch("reviewer")
+    end
+    %w[criteria_revision criteria_approval agent_configuration harness_version model delivery_metrics].each do |field|
+      assert_nil result.fetch(field)
+    end
     assert_match(/\A[0-9a-f]{40,64}\z/, result.fetch("factory_revision"))
     assert_equal 0, result.fetch("diagnostics").first.fetch("exit_code")
   end

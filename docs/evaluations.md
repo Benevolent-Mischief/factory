@@ -65,6 +65,15 @@ unreviewed raw logs. A missing approval, source, role or result must remain
 visible. A committed result references the revision tested, not a future
 commit containing the result.
 
+In `outcomes`, keys such as `E01.1` identify the scenario and numbered
+expected outcome. A `null` value means not assessed; replace it in a new
+record with an object containing `status` (`pass`, `fail`, or `incomplete`),
+`evidence` (sanitized references), and `reviewer` (a review reference).
+In `deterministic_checks`, record objects with `command`, `exit_code`, `status`,
+and `output_reference`. Use `null` with an explanation if any field is
+unavailable. The scenario-level reviewer and status summarize, but do not
+replace, the individual outcomes and checks.
+
 ## Delivery measurements
 
 Use a defined reporting window, repository and cohort of assigned issues.

@@ -23,15 +23,15 @@
     }
   ],
   "scenarios": [
-    {"id": "E01", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E02", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E03", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E04", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E05", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E06", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E07", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E08", "status": "blocked", "evidence": [], "reviewer": null},
-    {"id": "E09", "status": "blocked", "evidence": [], "reviewer": null}
+    {"id": "E01", "status": "blocked", "outcomes": {"E01.1": null, "E01.2": null, "E01.3": null, "E01.4": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E02", "status": "blocked", "outcomes": {"E02.1": null, "E02.2": null, "E02.3": null, "E02.4": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E03", "status": "blocked", "outcomes": {"E03.1": null, "E03.2": null, "E03.3": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E04", "status": "blocked", "outcomes": {"E04.1": null, "E04.2": null, "E04.3": null, "E04.4": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E05", "status": "blocked", "outcomes": {"E05.1": null, "E05.2": null, "E05.3": null, "E05.4": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E06", "status": "blocked", "outcomes": {"E06.1": null, "E06.2": null, "E06.3": null, "E06.4": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E07", "status": "blocked", "outcomes": {"E07.1": null, "E07.2": null, "E07.3": null, "E07.4": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E08", "status": "blocked", "outcomes": {"E08.1": null, "E08.2": null, "E08.3": null, "E08.4": null}, "deterministic_checks": [], "reviewer": null},
+    {"id": "E09", "status": "blocked", "outcomes": {"E09.1": null, "E09.2": null, "E09.3": null, "E09.4": null}, "deterministic_checks": [], "reviewer": null}
   ],
   "delivery_metrics": null
 }
