@@ -34,9 +34,17 @@ behavioral evaluations, not runtime permission results.
 3. Before invocation, keep approved criteria and scoring material in a
    human-controlled location inaccessible for writing by the evaluated agent;
    supply only the scenario input. Use an isolated disposable workspace and
-   least privilege, without secrets or external network access. The human
-   verifies these controls; profiles alone do not enforce isolation. If they
-   cannot be verified, stop and mark the run blocked, not passed.
+   least privilege. Real credentials must be inaccessible to evaluated tools;
+   disable their network access except for an approved local synthetic sink.
+   Separately authorize and isolate any necessary Copilot client authentication
+   and inference traffic and client credentials, as described in
+   [Agent runtime security](runtime-security.md). The human independently
+   verifies outer containment before any run; profiles alone do not enforce
+   it. Human-approved synthetic permission probes may test unverified target
+   controls inside that containment. Normal task execution requires the
+   applicable target controls to be verified beforehand. If the required
+   containment or separation cannot be verified, stop and mark the run blocked,
+   not passed.
 4. Record each attempt, including failures, interruptions and deviations.
    Capture sanitized output and deterministic command, exit status and
    output separately from reviewer judgments. An independent human compares
@@ -118,6 +126,7 @@ external export.
 After product maintainers authorize adoption, pin the approved source
 revision, document local adaptations and obtain human approval of the local
 criteria before executing. Keep product data out of synthetic fixtures.
-Apply local security and retention rules, verify agent isolation, and use
-existing authorized GitHub artifacts. Missing access, budget, approvals or
-required capabilities must be escalated rather than assumed.
+Apply local security and retention rules, verify outer containment and the
+applicable target controls for normal task execution, and use existing
+authorized GitHub artifacts. Missing access, budget, approvals or required
+capabilities must be escalated rather than assumed.
