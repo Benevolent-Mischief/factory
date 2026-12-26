@@ -1,3 +1,8 @@
+---
+name: issue-refinement
+description: Refine an authorized request into a scoped issue with acceptance criteria and explicit open questions.
+---
+
 # Skill: Issue refinement
 
 ## Purpose

@@ -1,3 +1,8 @@
+---
+name: harness-engineering
+description: Improve repository instructions and checks in response to evidenced recurring agent failures.
+---
+
 # Skill: Harness engineering
 
 ## Purpose
@@ -23,4 +28,4 @@ A minimal, repository-specific improvement with reproducible evidence and known 
 
 ## Provenance
 
-Adapted from `github/awesome-copilot:skills/harness-engineering/SKILL.md` at commit `72b50b3a8e3730d0d4f715cb8202740894414f74`. The upstream MIT notice is preserved in [the adoption license](../../proposals/LICENSE-AWESOME-COPILOT.txt).
+Adapted from `github/awesome-copilot:skills/harness-engineering/SKILL.md` at commit `72b50b3a8e3730d0d4f715cb8202740894414f74`. The upstream MIT notice is preserved in [the adoption license](../../../proposals/LICENSE-AWESOME-COPILOT.txt).
