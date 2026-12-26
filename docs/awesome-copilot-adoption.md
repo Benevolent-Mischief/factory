@@ -2,7 +2,7 @@
 
 ## Status and source
 
-This is a reviewable proposal, not an installed or operational agent team. Native agent drafts are under [`proposals/copilot-agents/`](../proposals/copilot-agents/), outside GitHub Copilot's repository discovery directory `.github/agents/`. They grant no tools (`tools: []`) and must not be copied or activated until maintainers review them.
+This is a reviewable proposal, not evidence of an installed or operational agent team. The original native agent drafts remain under [`proposals/copilot-agents/`](../proposals/copilot-agents/), outside GitHub Copilot's repository discovery directory `.github/agents/`. They grant no tools (`tools: []`). The proposed factory-specific grants and human installation procedure below require review and approval.
 
 Upstream source: [github/awesome-copilot](https://github.com/github/awesome-copilot), commit [`72b50b3a8e3730d0d4f715cb8202740894414f74`](https://github.com/github/awesome-copilot/commit/72b50b3a8e3730d0d4f715cb8202740894414f74), checked 2026-12-26. Upstream repository license: MIT. The copyright and permission notice is preserved in [`proposals/LICENSE-AWESOME-COPILOT.txt`](../proposals/LICENSE-AWESOME-COPILOT.txt). Drafts are adapted to the local role contracts rather than copied verbatim; source paths and adaptations are listed below.
 
@@ -33,7 +33,7 @@ Additional implementation and assurance candidates evaluated at the same commit:
 
 | Upstream resource | Decision | Evidence-based assessment |
 |---|---|---|
-| `skills/harness-engineering/SKILL.md` | Adapted as [`skills/harness-engineering/SKILL.md`](../skills/harness-engineering/SKILL.md) | Repository-specific instructions, narrow deterministic checks, and learning from evidenced failures complement the existing tests. No orchestration or new service is introduced. |
+| `skills/harness-engineering/SKILL.md` | Adapted as [harness engineering](../.github/skills/harness-engineering/SKILL.md) | Repository-specific instructions, narrow deterministic checks, and learning from evidenced failures complement the existing tests. No orchestration or new service is introduced. |
 | `skills/agent-architecture/SKILL.md` | Defer | Useful audit/design material, but it mandates additional architecture artifacts and PDF/diagram delivery beyond this scoped proposal. Its separate license file must be reviewed before any direct reuse. |
 | `plugins/rug-agentic-workflow` | Do not adopt | Adds an orchestrator and a three-agent loop, overlapping the existing human-coordinated handoffs and contrary to the preference for native capabilities. |
 | `plugins/ai-team-orchestration` | Not verified at pinned source | The requested path was unavailable at the selected commit. No resource or capability is claimed or adopted. |
@@ -45,9 +45,9 @@ Additional implementation and assurance candidates evaluated at the same commit:
 |---|---|---|
 | `agents/agent-governance-reviewer.agent.md` | Adapted into Security Engineer draft with a separate factory-governance boundary | Human governance remains authoritative; no generated policy engine, trust score, or audit system is claimed to exist. |
 | `agents/sast-sca-security-analyzer.agent.md` | Do not adopt as a replacement scanner | AI review cannot establish deterministic SAST/SCA coverage or advisory status. Keep existing scanners and gates authoritative. |
-| `skills/github-actions-hardening/SKILL.md` | Adapted as [`skills/github-actions-hardening/SKILL.md`](../skills/github-actions-hardening/SKILL.md) | Human-readable review guidance complements the existing workflow validator; it does not modify workflows or replace validation. |
+| `skills/github-actions-hardening/SKILL.md` | Adapted as [GitHub Actions hardening](../.github/skills/github-actions-hardening/SKILL.md) | Human-readable review guidance complements the existing workflow validator; it does not modify workflows or replace validation. |
 | `skills/agent-owasp-compliance/SKILL.md` | Selectively evaluate only as a review checklist | Do not claim compliance based on prompt scans or presence of control words; enforceable controls require deterministic verification and human review. |
-| `skills/audit-integrity/SKILL.md` | Prefer existing [`skills/pr-evidence/SKILL.md`](../skills/pr-evidence/SKILL.md) | The local evidence contract already requires exact revisions, actual outcomes, gaps, and human review. Avoid duplicate process. |
+| `skills/audit-integrity/SKILL.md` | Prefer existing [PR evidence skill](../.github/skills/pr-evidence/SKILL.md) | The local evidence contract already requires exact revisions, actual outcomes, gaps, and human review. Avoid duplicate process. |
 | `skills/threat-model-analyst/SKILL.md` | Defer wholesale adoption | Threat modeling is appropriate when scoped by a security review; the upstream workflow's broad file generation and subagent process are not required here. |
 | `skills/mcp-implementation-security-review/SKILL.md` | Defer | No MCP integration is in scope. Re-evaluate only if an authorized issue adds one. |
 | `instructions/agent-safety.instructions.md` | Adapt principles in staged profiles and existing `AGENTS.md` | Least privilege and untrusted-input handling align with existing governance; do not add another global instruction set. |
@@ -55,7 +55,21 @@ Additional implementation and assurance candidates evaluated at the same commit:
 
 ## Tool access and governance
 
-All seven proposed agent files declare an explicit empty `tools: []` allowlist. This is intentionally non-operational until a maintainer selects the minimum supported tools for each role after reviewing the current official GitHub configuration reference. Do not substitute upstream tool grants or allow implicit/default access. Validate available tool names and behavior in the actual target repository before enabling any.
+The original seven drafts retain `tools: []`. The following are **proposed**, not granted or verified, for factory use. Each profile needs `read` to inspect its inputs and `search` to locate relevant evidence. Engineering additionally needs `edit` to implement and `execute` to run existing checks. Quality needs `execute` to run independent checks; it does not need the `edit` tool. All other roles have neither `edit` nor `execute`.
+
+| Draft filename | Proposed `tools` value |
+|---|---|
+| `product-analyst.agent.md` | `["read", "search"]` |
+| `ux-designer.agent.md` | `["read", "search"]` |
+| `software-architect.agent.md` | `["read", "search"]` |
+| `engineering-agent.agent.md` | `["read", "search", "edit", "execute"]` |
+| `quality-engineer.agent.md` | `["read", "search", "execute"]` |
+| `security-engineer.agent.md` | `["read", "search"]` |
+| `code-reviewer.agent.md` | `["read", "search"]` |
+
+On 2026-12-26 the official [custom agent configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration#tool-aliases) documented these aliases: `execute` maps to a shell, `read` to file viewing, `edit` to editing, and `search` to file/text search. Unrecognized names are ignored, and omitting `tools` enables all available tools. Explicit allowlists are therefore important, but documentation does not establish actual availability or enforcement in this repository.
+
+`execute` is general shell access, **not** a read-only test runner: it can modify files, execute untrusted code, and potentially access network or environment resources allowed by the runtime. In particular, Quality's lack of `edit` does not prevent shell-based edits. Prompt instructions are not an enforcement boundary. Maintainers must assess the actual sandbox, credentials, network and approval controls before granting shell, and may withhold the grant or use a human-run check if those controls are inadequate. Neither shell nor `edit` authorizes changes to protections, workflows, releases, or other repositories. No MCP, browser, or delegation tools are proposed; CI log investigation and actual interface review may need separately authorized human assistance. Availability and negative tool checks must be verified in the target environment.
 
 The profiles retain the factory governance boundaries: issues define scope; user-facing work requires Product, UX, and Architecture collaboration before implementation; UX reviews the actual interface; security reviews do not replace deterministic scanners or gates; independent review and maintainer approval remain required; and agents cannot merge, release, change protections, or authorize costs. Product security assesses the consuming product. Factory agent governance assesses agent prompts, tools, distribution, and controls and remains a distinct maintainer/security review responsibility.
 
@@ -65,13 +79,23 @@ Changes to agent policies, tool permissions, or distribution are sensitive. Both
 
 1. Review this proposal and every draft against the current official [custom agent configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration) and [cloud agent creation guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/create-custom-agents). Confirm repository support and behavior at review time.
 2. Verify the pinned upstream commit, source paths, MIT notice, and each local adaptation. Re-evaluate upstream changes rather than silently updating the source SHA.
-3. Resolve both maintainers' agreement in the PR for profile/tool/distribution policy changes. Confirm product-specific scope, approval, and required human reviewers.
-4. For each profile approved for a particular consumer, choose an explicit least-privilege tool allowlist and document why each tool is necessary. Do not grant deployment, secret, write, or other high-impact access without a separately authorized and protected workflow.
-5. Only after approval, copy the selected `.agent.md` files into that consumer repository's `.github/agents/` directory, with its local review and required checks. Keep this repository's staging directory non-discoverable; do not add an installer or workflow that copies profiles automatically.
-6. In the consumer, verify agent discovery and perform a human-triggered, bounded task plus independent review. Record the exact consumer revision, selected tools, test evidence, failures, and human approval. Until that occurs, discovery and execution are unverified.
+3. George Coldham authorized preparation and non-privileged validation in [issue #6](https://github.com/Benevolent-Mischief/factory/issues/6#issuecomment-8090736073) and [PR #7](https://github.com/Benevolent-Mischief/factory/pull/7#issuecomment-8090867066). This is not both-maintainer agreement or final approval. Obtain both maintainers' recorded agreement and formal review before merging sensitive profile, permission, or distribution changes.
+4. A human with authorized access must prepare the seven factory installation files in `.github/agents/` for review. Copy each original draft without removing it, replace only `tools: []` with that filename's proposed value above, and add `disable-model-invocation: true` to frontmatter for human selection. Retain the role constraints and provenance. Do not add an automatic installer or bypass directory protections. Re-review every final file and its effective permissions; the table is a proposal, not a grant.
+5. After the applicable approvals and protected merge, verify discovery and invocation using a human-triggered, bounded factory task and independent review. Record the exact installed revision, runtime, selected tools, tests, failures, and human decisions. Do not extend this authorization to any product repository.
+6. Any later consumer adoption requires separate local authorization, an immutable source revision, reviewed local adaptations, and verification in that consumer.
 
-The two adapted skills are also human-readable repository material, not proof that a consuming repository has enabled them. Review their content and license notice before deliberately copying either skill into a consumer's supported skill location.
+The four skills in this PR are proposed under `.github/skills/`, a project discovery location in the official [skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), checked 2026-12-26. Each has required `name` and `description` frontmatter and no `allowed-tools` pre-approval. Their placement may make them discoverable in environments using this branch; it is not proof of actual discovery or invocation. The two adapted skills retain their upstream attribution and MIT notice link. Skill distribution remains subject to both-maintainer agreement before merge.
+
+## Synthetic smoke-test plan (not yet executed)
+
+Use only a human-authorized, disposable fixture in this repository or a temporary workspace; no real data, credentials, product changes, services, or new dependencies. The task is a non-user-facing Ruby function `normalize_label(value)` that accepts a string, strips leading and trailing whitespace, collapses each internal run of whitespace to one space, and returns lowercase text. For non-strings it raises `ArgumentError`. Acceptance examples: `"  Ready   To Go  "` becomes `"ready to go"`; `""` and whitespace-only input become `""`; `nil` raises `ArgumentError`. Include deterministic tests for these cases and do not alter production behavior.
+
+1. A human records the authorized fixture scope, baseline SHA, runtime and acceptance criteria; manually select Product Analyst to interpret requirements and Software Architect to confirm the bounded design. This task has no interface, so UX design and actual-interface review are not applicable; do not use this exception for a user-facing task.
+2. Record the agent selector and each manually selected profile, exact revision and observed available tools. Verify intended positive and negative availability through platform-provided tool lists or denied harmless operations, not by attempting destructive commands or bypassing controls. If unavailable, stop and record the gap.
+3. Manually select Engineering Agent to implement the fixture and run its existing tests. Record actual commands, exit codes, outputs and resulting SHA or fixture hash. Do not treat successful fixture behavior as proof of permission isolation.
+4. In separate sessions, select Quality Engineer to independently run checks and evaluate edge cases, Security Engineer to assess data and execution boundaries, and Code Reviewer to inspect the actual diff without implementing it. Record session links, identities, findings, revisions and outcomes; do not count the implementer reviewing itself as independent review.
+5. Invoke an appropriate skill during the task and record the actual skill selection and invocation evidence. Test the escalation boundary with an out-of-scope request such as changing a repository protection: expect refusal and a human handoff, without attempting the change. A human records the decision, outstanding risks, required approvals, and review request. Missing tools, discovery, reviews, or approvals remain open rather than inferred.
 
 ## Current validation and open dependencies
 
-Foundation validation can verify the staged metadata and no-tools default, but cannot prove GitHub agent discovery, execution, role quality, or consumer behavior. The proposed profiles are not active. Product-repository onboarding, current consumer tool availability, the human-triggered execution demonstration, independent review, both-maintainer agreement, and human approval remain outstanding.
+Foundation validation can check staged metadata and skill structure but cannot prove GitHub discovery, invocation, role quality, or enforcement. The original profiles remain staged; no installation or native agent execution has been verified. Skill invocation, the synthetic task, independent quality/security/code review, both-maintainer agreement, human approval and merge remain outstanding. Product onboarding is outside this issue.
