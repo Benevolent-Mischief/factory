@@ -15,8 +15,20 @@ class FoundationValidationTest < Minitest::Test
   end
 
   def copy_repository(directory)
-    paths = %w[README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE docs profiles skills .github tests]
+    paths = %w[README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE docs profiles skills proposals tests]
     FileUtils.cp_r(paths.map { |path| File.join(ROOT, path) }, directory)
+    github_directory = File.join(directory, ".github")
+    FileUtils.mkdir_p(github_directory)
+    %w[workflows ISSUE_TEMPLATE].each do |path|
+      FileUtils.cp_r(File.join(ROOT, ".github", path), github_directory)
+    end
+    FileUtils.cp(File.join(ROOT, ".github/PULL_REQUEST_TEMPLATE.md"), github_directory)
+    template_directory = File.join(github_directory, "PULL_REQUEST_TEMPLATE")
+    FileUtils.mkdir_p(template_directory)
+    FileUtils.cp_r(
+      File.join(ROOT, ".github/PULL_REQUEST_TEMPLATE/evidence.md"),
+      template_directory
+    )
   end
 
   def test_repository_foundation_is_valid
@@ -49,6 +61,45 @@ class FoundationValidationTest < Minitest::Test
     roles.each do |role|
       content = File.read(File.join(ROOT, "profiles/#{role}.md"))
       fields.each { |field| assert_match(/^## #{Regexp.escape(field)}\s*$/, content, "#{role} missing #{field}") }
+    end
+  end
+
+  def test_staged_agent_profiles_have_native_metadata_and_no_tool_access
+    agents = %w[
+      product-analyst ux-designer software-architect engineering-agent
+      quality-engineer security-engineer code-reviewer
+    ]
+
+    agents.each do |agent|
+      content = File.read(File.join(ROOT, "proposals/copilot-agents/#{agent}.agent.md"))
+      frontmatter = content.match(/\A---\n(.*?)\n---\n/m)
+      refute_nil frontmatter, "#{agent} missing frontmatter"
+      metadata = YAML.safe_load(frontmatter[1], permitted_classes: [], aliases: false)
+      expected_names = {
+        "product-analyst" => "Product Analyst",
+        "ux-designer" => "UX Designer",
+        "software-architect" => "Software Architect",
+        "engineering-agent" => "Engineering Agent",
+        "quality-engineer" => "Quality Engineer",
+        "security-engineer" => "Security Engineer",
+        "code-reviewer" => "Code Reviewer"
+      }
+      assert_equal expected_names.fetch(agent), metadata.fetch("name")
+      assert_kind_of String, metadata.fetch("description")
+      assert_equal [], metadata.fetch("tools")
+    end
+  end
+
+  def test_validator_rejects_tools_added_to_a_staged_profile
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      profile = File.join(directory, "proposals/copilot-agents/code-reviewer.agent.md")
+      File.write(profile, File.read(profile).sub("tools: []", 'tools: ["execute"]'))
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "requires name, description, and an explicit empty tools allowlist"
     end
   end
 

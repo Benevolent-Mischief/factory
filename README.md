@@ -11,10 +11,11 @@ This repository defines a foundation, not an autonomous delivery service. People
 - [Governance](docs/governance.md): authority, approvals, and escalation.
 - [Engineering standards](docs/engineering-standards.md): implementation and evidence expectations.
 - [Onboarding](docs/onboarding.md): how to use and adapt the foundation.
+- [Awesome Copilot adoption proposal](docs/awesome-copilot-adoption.md): staged agent profiles, provenance, resource evaluation, and human installation gates.
 - [Security reporting](SECURITY.md) and [contribution guidance](CONTRIBUTING.md).
 - [Roadmap](docs/roadmap.md) and [architecture decisions](docs/adr/).
 - [Role contracts](profiles/): Product Analyst, UX Designer, Software Architect, Engineering Agent, Quality Engineer, Security Engineer, and Code Reviewer.
-- [Reusable skills](skills/): issue refinement and pull-request evidence.
+- [Reusable skills](skills/): issue refinement, pull-request evidence, harness engineering, and GitHub Actions hardening review.
 - [Templates](.github/ISSUE_TEMPLATE/): issue, pull request, and evidence templates.
 
 ## Boundaries and status
