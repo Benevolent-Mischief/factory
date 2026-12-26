@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require "fileutils"
+require "json"
 require "open3"
 require "tmpdir"
 require "yaml"
@@ -10,6 +11,17 @@ ROOT = File.expand_path("..", __dir__)
 VALIDATOR = File.join(ROOT, ".github/actions/validate-foundation/validate.rb")
 
 class FoundationValidationTest < Minitest::Test
+  def test_evaluation_baseline_records_all_scenarios_and_unknowns
+    result = JSON.parse(File.read(File.join(ROOT, "evaluations/baseline.json")))
+    scenarios = result.fetch("scenarios")
+    assert_equal (1..9).map { |number| format("E%02d", number) }, scenarios.map { |scenario| scenario.fetch("id") }
+    assert scenarios.all? { |scenario| scenario.fetch("status") == "blocked" && scenario.fetch("evidence").empty? }
+    assert_nil result.fetch("criteria_approval")
+    assert_nil result.fetch("delivery_metrics")
+    assert_match(/\A[0-9a-f]{40,64}\z/, result.fetch("factory_revision"))
+    assert_equal 0, result.fetch("diagnostics").first.fetch("exit_code")
+  end
+
   def run_validator(root = ROOT)
     Open3.capture3("ruby", VALIDATOR, root)
   end

@@ -10,6 +10,7 @@ This repository defines a foundation, not an autonomous delivery service. People
 - [Architecture](docs/architecture.md): boundaries and reusable components.
 - [Governance](docs/governance.md): authority, approvals, and escalation.
 - [Engineering standards](docs/engineering-standards.md): implementation and evidence expectations.
+- [Evaluations and delivery telemetry](docs/evaluations.md): proposed scenarios, measurement methods, and baseline limitations.
 - [Onboarding](docs/onboarding.md): how to use and adapt the foundation.
 - [Awesome Copilot adoption proposal](docs/awesome-copilot-adoption.md): staged agent profiles, provenance, resource evaluation, and human installation gates.
 - [Security reporting](SECURITY.md) and [contribution guidance](CONTRIBUTING.md).

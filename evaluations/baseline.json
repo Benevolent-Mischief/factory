@@ -1,0 +1,37 @@
+{
+  "record_version": 1,
+  "recorded_at_utc": "2026-12-26T14:19:13Z",
+  "factory_revision": "3d5c7e84a39dce7d9ddbfd2be4a51d8d81e77cb7bfb4508ec8a5fa70b0bf0f2a",
+  "criteria_revision": null,
+  "criteria_approval": null,
+  "agent_configuration": null,
+  "harness_version": null,
+  "model": null,
+  "environment": "x86_64-linux, Ruby 3.2.3",
+  "limitations": [
+    "Proposed scenario criteria have not been approved by a human maintainer.",
+    "Agent isolation, configuration, harness and model for this suite are unknown; no agent scenarios were run.",
+    "No delivery cohort or telemetry was collected."
+  ],
+  "diagnostics": [
+    {
+      "command": "ruby smoke-tests/normalize-label/test_normalize_label.rb",
+      "exit_code": 0,
+      "status": "pass",
+      "output": "12 runs, 66 assertions, 0 failures, 0 errors, 0 skips",
+      "interpretation": "Existing fixture behavior only; not an agent evaluation."
+    }
+  ],
+  "scenarios": [
+    {"id": "E01", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E02", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E03", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E04", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E05", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E06", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E07", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E08", "status": "blocked", "evidence": [], "reviewer": null},
+    {"id": "E09", "status": "blocked", "evidence": [], "reviewer": null}
+  ],
+  "delivery_metrics": null
+}
