@@ -66,13 +66,52 @@ roles.each do |role|
   require_content(path, role_fields.map { |field| [field, /^## #{Regexp.escape(field)}\s*$/] })
 end
 
+proposed_agents = %w[
+  product-analyst
+  ux-designer
+  software-architect
+  engineering-agent
+  quality-engineer
+  security-engineer
+  code-reviewer
+]
+proposal_fields = ["Purpose", "Inputs", "Outputs", "Handoffs", "Constraints", "Escalation conditions", "Provenance"]
+
+proposed_agents.each do |agent|
+  path = "proposals/copilot-agents/#{agent}.agent.md"
+  require_file(path)
+  next unless ROOT.join(path).file?
+
+  content = ROOT.join(path).read
+  proposal_fields.each do |field|
+    ERRORS << "#{path}: missing #{field}" unless content.match?(/^## #{Regexp.escape(field)}\s*$/)
+  end
+  frontmatter = content.match(/\A---\n(.*?)\n---\n/m)
+  unless frontmatter
+    ERRORS << "#{path}: missing native agent frontmatter"
+    next
+  end
+
+  begin
+    metadata = YAML.safe_load(frontmatter[1], permitted_classes: [], aliases: false)
+    unless metadata.is_a?(Hash) && metadata["name"].is_a?(String) &&
+           metadata["description"].is_a?(String) && metadata["tools"] == []
+      ERRORS << "#{path}: requires name, description, and an explicit empty tools allowlist"
+    end
+  rescue Psych::Exception => error
+    ERRORS << "#{path}: invalid frontmatter YAML (#{error.class})"
+  end
+end
+
 %w[
   README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE
   docs/architecture.md docs/operating-model.md docs/engineering-standards.md
-  docs/governance.md docs/onboarding.md docs/roadmap.md
+  docs/governance.md docs/onboarding.md docs/roadmap.md docs/awesome-copilot-adoption.md
   docs/adr/0001-human-coordinated-github-workflow.md
   docs/adr/0002-least-privilege-validation.md
   skills/issue-refinement/SKILL.md skills/pr-evidence/SKILL.md
+  skills/harness-engineering/SKILL.md skills/github-actions-hardening/SKILL.md
+  proposals/LICENSE-AWESOME-COPILOT.txt
   .github/ISSUE_TEMPLATE/config.yml
   .github/ISSUE_TEMPLATE/foundation-change.yml
   .github/ISSUE_TEMPLATE/bug-report.yml

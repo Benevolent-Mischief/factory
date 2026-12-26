@@ -14,6 +14,10 @@ Adoption is a later, deliberate, reviewed action. Copy only the needed material 
 
 Do not claim a reusable workflow or external integration works in a consumer until its current official documentation and availability have been checked and the actual consumer behavior has been validated. A shared cross-repository workflow remains deferred.
 
+## Reviewing proposed Copilot agents
+
+The [Awesome Copilot adoption proposal](awesome-copilot-adoption.md) contains draft native agent profiles in a non-discoverable staging directory. They declare no tools and are not operational. Follow its human review and installation checklist before copying any profile into a consumer repository's `.github/agents/` directory. Agent discovery and execution must be verified in that consumer; this foundation does not claim either has been tested.
+
 ## Local checks
 
 Ruby is required for the foundation checks; no Ruby gems are needed:
