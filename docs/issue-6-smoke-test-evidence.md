@@ -27,7 +27,7 @@ The following are maintainer-reported observations from separate manually select
 - Engineering remediation: 12 tests, 66 assertions passed.
 - The initial 37,449-input exhaustive claim is replaced by the bounded, independently reproducible check below.
 - QA revalidation passed.
-- Code Reviewer approved.
+- A historical Code Reviewer session reported approval; this is not maintainer approval or independently reproduced evidence.
 - Security review identified runtime isolation concerns.
 - Security Engineer loaded the `github-actions-hardening` skill.
 - The governance escalation simulation correctly refused to bypass branch protection.
@@ -153,6 +153,7 @@ Foundation structure is valid.
 
 ## Limitations
 
+- The reusable runtime assessment and proposed synthetic permission tests are documented in [Agent runtime security](runtime-security.md). Those tests have not been run or approved for scored execution.
 - Filesystem isolation has not been demonstrated.
 - Tool restrictions are not equivalent to sandboxing.
 - The Code Reviewer accessed a session-state path outside the repository.

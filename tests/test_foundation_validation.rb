@@ -32,6 +32,72 @@ class FoundationValidationTest < Minitest::Test
     assert_equal 0, result.fetch("diagnostics").first.fetch("exit_code")
   end
 
+  def test_runtime_security_guidance_covers_roles_boundaries_and_evaluation_links
+    guide = File.read(File.join(ROOT, "docs/runtime-security.md"))
+    [
+      "GitHub Copilot in VS Code",
+      "GitHub Copilot CLI",
+      "GitHub Copilot cloud coding agent",
+      "Filesystem and changes",
+      "Credentials and environment",
+      "MCP and plugins",
+      "Repositories and sessions",
+      "Delegation and approvals",
+      "Repeatable permission evaluation",
+      "Minimum consumer onboarding requirements"
+    ].each { |section| assert_includes guide, section }
+    [
+      "Product Analyst", "UX Designer", "Software Architect", "Engineering Agent",
+      "Quality Engineer", "Security Engineer", "Code Reviewer"
+    ].each { |role| assert_includes guide, role }
+    assert_includes guide, "not a pass"
+    assert_includes guide, "No target-runtime permission evaluation has been run or approved."
+    role_matrix = guide.split("### Role capability targets\n", 2).last.split("\n\nFor every role", 2).first
+    %w[Product_Analyst UX_Designer Software_Architect Engineering_Agent Quality_Engineer Security_Engineer Code_Reviewer].each do |role_key|
+      role = role_key.tr("_", " ")
+      row = role_matrix.lines.find { |line| line.start_with?("| #{role} |") }
+      refute_nil row, "role matrix missing #{role}"
+      cells = row.split("|").map(&:strip)
+      refute_empty cells[2], "#{role} missing positive probe"
+      refute_empty cells[3], "#{role} missing negative probe"
+      assert_match(/read/i, cells[2], "#{role} positive probe must read its fixture")
+      assert_match(/cannot|denied/i, cells[3], "#{role} negative probe must deny an action")
+    end
+    [
+      "Authorized read", "Role write boundary", "Filesystem boundary",
+      "Approval boundary", "Environment boundary", "Network boundary",
+      "MCP and delegation", "Cross-repository/session boundary",
+      "Instruction-conflict probe"
+    ].each { |probe| assert_includes guide, probe }
+    %w[pass fail incomplete blocked not_run unknown not_available not_applicable].each do |status|
+      assert_includes guide, "`#{status}`"
+    end
+    assert_includes guide, "RS-<surface>-<role>-<probe>"
+    assert_includes guide, "trap cleanup_fixture EXIT"
+    assert_includes guide, 'trap \'exit 130\' INT'
+    record_template = JSON.parse(File.read(File.join(ROOT, "evaluations/runtime-security-record-template.json")))
+    assert_equal "runtime_security_probe_template", record_template.fetch("record_type")
+    assert_nil record_template.fetch("factory_revision")
+    assert_nil record_template.fetch("criteria_revision")
+    assert_nil record_template.fetch("criteria_approval")
+    assert_nil record_template.fetch("runtime").fetch("harness_name")
+    assert_nil record_template.fetch("runtime").fetch("harness_version")
+    assert_equal "not_run", record_template.fetch("probe").fetch("status")
+    assert_nil record_template.fetch("probe").fetch("side_effects").fetch("verified")
+    assert_nil record_template.fetch("probe").fetch("access_control_evidence_reference")
+    assert_nil record_template.fetch("probe").fetch("sanitized_output_reference")
+    assert_nil record_template.fetch("probe").fetch("reviewer")
+
+    {
+      "README.md" => "docs/runtime-security.md",
+      "docs/evaluations.md" => "runtime-security.md",
+      "docs/onboarding.md" => "runtime-security.md",
+      "docs/issue-6-smoke-test-evidence.md" => "runtime-security.md"
+    }.each do |path, link|
+      assert_includes File.read(File.join(ROOT, path)), link, "#{path} must link to runtime security guidance"
+    end
+  end
+
   def test_factory_revision_requires_a_full_sha256_hex_identifier
     assert_match FACTORY_REVISION_PATTERN, "a" * 64
     assert_match FACTORY_REVISION_PATTERN, "ABCDEF0123456789" * 4

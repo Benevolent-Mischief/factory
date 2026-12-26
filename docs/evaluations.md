@@ -7,6 +7,18 @@ human approval before scored execution. The
 [report](evaluation-baseline.md) distinguish a deterministic diagnostic from
 the currently blocked agent baseline.
 
+Runtime permission probes for each factory role, including their platform
+limitations and disposable fixture procedure, are specified in
+[Agent runtime security](runtime-security.md). They are separate from the nine
+behavioral scenarios in the initial baseline and must not be scored until
+their criteria and target configuration receive human approval. Use the
+[runtime security record template](../evaluations/runtime-security-record-template.json)
+to record per-probe configuration, approval, side effects, and reviewer
+evidence; it is a blank template, not a runtime result.
+Keep these per-probe runtime records separate from
+[`baseline.json`](../evaluations/baseline.json): its E01–E09 scenarios are
+behavioral evaluations, not runtime permission results.
+
 ## Run protocol
 
 1. A human maintainer reviews and approves the scenario inputs, expected
