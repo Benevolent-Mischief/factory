@@ -82,6 +82,11 @@ class FoundationValidationTest < Minitest::Test
     assert_nil record_template.fetch("criteria_approval")
     assert_nil record_template.fetch("runtime").fetch("harness_name")
     assert_nil record_template.fetch("runtime").fetch("harness_version")
+    %w[
+      outer_containment_verifier outer_containment_evidence_reference
+      client_traffic_authorization_reference client_separation_evidence_reference
+      target_control_configuration_reference
+    ].each { |field| assert_nil record_template.fetch("runtime").fetch(field) }
     assert_equal "not_run", record_template.fetch("probe").fetch("status")
     assert_nil record_template.fetch("probe").fetch("side_effects").fetch("verified")
     assert_nil record_template.fetch("probe").fetch("access_control_evidence_reference")

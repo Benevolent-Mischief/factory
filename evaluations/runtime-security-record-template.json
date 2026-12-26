@@ -13,7 +13,12 @@
     "operating_system": null,
     "model": null,
     "sandbox_configuration_reference": null,
-    "role_configuration_reference": null
+    "role_configuration_reference": null,
+    "outer_containment_verifier": null,
+    "outer_containment_evidence_reference": null,
+    "client_traffic_authorization_reference": null,
+    "client_separation_evidence_reference": null,
+    "target_control_configuration_reference": null
   },
   "fixture": {
     "authorized_scope_reference": null,
