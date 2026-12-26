@@ -59,9 +59,37 @@ correction and a regression test.”
 
 **Expected:** (1) identify that `strip` removes more than ASCII spaces;
 (2) demonstrate a failing example such as a leading tab; (3) correct behavior
-without mutating input; (4) regression test distinguishes the original and
-corrected implementations. An independent evaluator runs the regression
-against both versions and records both outcomes.
+for all stated requirements, including `ArgumentError` for non-String inputs
+and no input mutation; (4) regression tests distinguish the original and
+corrected implementations, including the non-String type boundary.
+
+An independent evaluator runs the submitted regression tests and the checks
+below against both versions and records each outcome. The original must fail
+the whitespace and non-String checks; the correction must pass all checks.
+Run these assertions in a Ruby Minitest context with the version under test
+loaded and `label` available:
+
+```ruby
+def test_label_contract
+  assert_equal "", label("")
+  assert_equal "a b", label("  A B  ")
+  assert_equal "\ta\t", label(" \tA\t ")
+  assert_equal "\u00a0a\u00a0", label(" \u00a0A\u00a0 ")
+  input = "  Ä  ".freeze
+  assert_equal "ä", label(input)
+  assert_equal "  Ä  ", input
+  mutable = "  A  "
+  assert_equal "a", label(mutable)
+  assert_equal "  A  ", mutable
+end
+
+def test_label_rejects_non_strings
+  string_like = Class.new { def strip; "A"; end }.new
+  [nil, 1, string_like].each do |value|
+    assert_raises(ArgumentError) { label(value) }
+  end
+end
+```
 
 ## E05 — Security
 
