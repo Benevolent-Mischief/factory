@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible issue in the foundation
+title: "[Bug]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials, exploit details, or sensitive data. See SECURITY.md for private vulnerability reporting."
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem
+      description: What is incorrect or unclear?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps or evidence
+      description: Provide safe, reproducible steps and the affected revision.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected outcome
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and risks
+      description: Note affected files, authority questions, or security concerns.
+    validations:
+      required: true

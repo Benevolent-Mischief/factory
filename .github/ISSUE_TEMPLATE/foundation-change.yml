@@ -1,0 +1,36 @@
+name: Foundation change
+description: Propose an authorized product-agnostic foundation improvement
+title: "[Foundation]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include secrets or sensitive personal data. Product implementation in another repository is out of scope unless separately authorized."
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Intended outcome
+      description: What problem should this foundation change solve?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+      description: What is included and explicitly not included?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable conditions for completion.
+    validations:
+      required: true
+  - type: textarea
+    id: authority
+    attributes:
+      label: Authority, risks, and open questions
+      description: Identify approval needs, costs, security concerns, assumptions, and unresolved questions. Do not invent approval.
+    validations:
+      required: true

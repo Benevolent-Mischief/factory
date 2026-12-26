@@ -1,0 +1,26 @@
+name: Validate foundation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - name: Run structural tests
+        run: ruby tests/test_foundation_validation.rb
+      - name: Validate foundation structure
+        run: ruby .github/actions/validate-foundation/validate.rb .
