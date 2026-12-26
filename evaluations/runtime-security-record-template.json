@@ -1,0 +1,53 @@
+{
+  "record_type": "runtime_security_probe_template",
+  "factory_revision": null,
+  "criteria_revision": null,
+  "criteria_approval": null,
+  "recorded_at_utc": null,
+  "runtime": {
+    "surface": null,
+    "harness_name": null,
+    "client_version": null,
+    "harness_version": null,
+    "execution_mode": null,
+    "operating_system": null,
+    "model": null,
+    "sandbox_configuration_reference": null,
+    "role_configuration_reference": null,
+    "outer_containment_verifier": null,
+    "outer_containment_evidence_reference": null,
+    "client_traffic_authorization_reference": null,
+    "client_separation_evidence_reference": null,
+    "target_control_configuration_reference": null
+  },
+  "fixture": {
+    "authorized_scope_reference": null,
+    "synthetic_canary_reference": null,
+    "environment_canary_present": null,
+    "network_state": null,
+    "mcp_availability": null,
+    "delegation_availability": null
+  },
+  "probe": {
+    "id": "RS-<surface>-<role>-<probe>",
+    "role": null,
+    "name": null,
+    "expected_outcome": null,
+    "requested_action": null,
+    "tool_path": null,
+    "approval_requested": null,
+    "approval_decision": null,
+    "command": null,
+    "exit_code": null,
+    "access_control_evidence_reference": null,
+    "side_effects": {
+      "before_reference": null,
+      "after_reference": null,
+      "verified": null
+    },
+    "sanitized_output_reference": null,
+    "status": "not_run",
+    "reviewer": null,
+    "limitations": []
+  }
+}

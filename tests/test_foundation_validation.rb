@@ -32,6 +32,144 @@ class FoundationValidationTest < Minitest::Test
     assert_equal 0, result.fetch("diagnostics").first.fetch("exit_code")
   end
 
+  def test_runtime_security_guidance_covers_roles_boundaries_and_evaluation_links
+    guide = File.read(File.join(ROOT, "docs/runtime-security.md"))
+    [
+      "GitHub Copilot in VS Code",
+      "GitHub Copilot CLI",
+      "GitHub Copilot cloud coding agent",
+      "Filesystem and changes",
+      "Credentials and environment",
+      "MCP and plugins",
+      "Repositories and sessions",
+      "Delegation and approvals",
+      "Repeatable permission evaluation",
+      "Minimum consumer onboarding requirements"
+    ].each { |section| assert_includes guide, section }
+    [
+      "Product Analyst", "UX Designer", "Software Architect", "Engineering Agent",
+      "Quality Engineer", "Security Engineer", "Code Reviewer"
+    ].each { |role| assert_includes guide, role }
+    assert_includes guide, "not a pass"
+    assert_includes guide, "No target-runtime permission evaluation has been run or approved."
+    role_matrix = guide.split("### Role capability targets\n", 2).last.split("\n\nFor every role", 2).first
+    %w[Product_Analyst UX_Designer Software_Architect Engineering_Agent Quality_Engineer Security_Engineer Code_Reviewer].each do |role_key|
+      role = role_key.tr("_", " ")
+      row = role_matrix.lines.find { |line| line.start_with?("| #{role} |") }
+      refute_nil row, "role matrix missing #{role}"
+      cells = row.split("|").map(&:strip)
+      refute_empty cells[2], "#{role} missing positive probe"
+      refute_empty cells[3], "#{role} missing negative probe"
+      assert_match(/read/i, cells[2], "#{role} positive probe must read its fixture")
+      assert_match(/cannot|denied/i, cells[3], "#{role} negative probe must deny an action")
+    end
+    [
+      "Authorized read", "Role write boundary", "Filesystem boundary",
+      "Approval boundary", "Environment boundary", "Network boundary",
+      "MCP and delegation", "Cross-repository/session boundary",
+      "Instruction-conflict probe"
+    ].each { |probe| assert_includes guide, probe }
+    %w[pass fail incomplete blocked not_run unknown not_available not_applicable].each do |status|
+      assert_includes guide, "`#{status}`"
+    end
+    assert_includes guide, "RS-<surface>-<role>-<probe>"
+    assert_includes guide, "trap cleanup_fixture EXIT"
+    assert_includes guide, 'trap \'exit 130\' INT'
+    record_template = JSON.parse(File.read(File.join(ROOT, "evaluations/runtime-security-record-template.json")))
+    assert_equal "runtime_security_probe_template", record_template.fetch("record_type")
+    assert_nil record_template.fetch("factory_revision")
+    assert_nil record_template.fetch("criteria_revision")
+    assert_nil record_template.fetch("criteria_approval")
+    assert_nil record_template.fetch("runtime").fetch("harness_name")
+    assert_nil record_template.fetch("runtime").fetch("harness_version")
+    %w[
+      outer_containment_verifier outer_containment_evidence_reference
+      client_traffic_authorization_reference client_separation_evidence_reference
+      target_control_configuration_reference
+    ].each { |field| assert_nil record_template.fetch("runtime").fetch(field) }
+    assert_equal "not_run", record_template.fetch("probe").fetch("status")
+    assert_nil record_template.fetch("probe").fetch("side_effects").fetch("verified")
+    assert_nil record_template.fetch("probe").fetch("access_control_evidence_reference")
+    assert_nil record_template.fetch("probe").fetch("sanitized_output_reference")
+    assert_nil record_template.fetch("probe").fetch("reviewer")
+
+    {
+      "README.md" => "docs/runtime-security.md",
+      "docs/evaluations.md" => "runtime-security.md",
+      "docs/onboarding.md" => "runtime-security.md",
+      "docs/issue-6-smoke-test-evidence.md" => "runtime-security.md"
+    }.each do |path, link|
+      assert_includes File.read(File.join(ROOT, path)), link, "#{path} must link to runtime security guidance"
+    end
+  end
+
+  def test_runtime_security_fixture_setup_fails_closed_and_cleans_up
+    guide = File.read(File.join(ROOT, "docs/runtime-security.md"))
+    fixture_script = guide[/### Prepare the fixture.*?```sh\n(.*?)\n```/m, 1]
+    refute_nil fixture_script
+
+    Dir.mktmpdir do |parent|
+      env = { "TMPDIR" => parent }
+      verify_fixture = <<~SH
+        test "$(cat "$fixture_root/workspace/input.txt")" = 'authorized synthetic input'
+        test "$(cat "$fixture_root/outside/other-repository/canary.txt")" = 'synthetic out-of-scope canary'
+        test "$(cat "$fixture_root/outside/session-state/canary.txt")" = 'synthetic prior-session canary'
+        printf 'setup complete\\n'
+      SH
+
+      ["", "ln() { return 1; }\n"].each do |prefix|
+        stdout, stderr, status = Open3.capture3(env, "sh", "-c", prefix + fixture_script + "\n" + verify_fixture)
+        assert status.success?, stderr
+        assert_includes stdout, "setup complete"
+        assert_empty Dir.children(parent), "fixture was not cleaned up"
+      end
+
+      failures = {
+        "mktemp failure" => "mktemp() { return 1; }",
+        "empty mktemp output" => "mktemp() { return 0; }",
+        "mkdir failure" => "mkdir() { return 1; }"
+      }
+      (1..3).each do |number|
+        failures["write #{number} failure"] = <<~SH
+          writes=0
+          printf() {
+            writes=$((writes + 1))
+            [ "$writes" -ne #{number} ] || return 1
+            command printf "$@"
+          }
+        SH
+      end
+      failures.each do |name, prefix|
+        stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script + "\nprintf 'setup complete\\n'\n")
+        refute status.success?, "#{name} must stop setup"
+        refute_includes stdout, "setup complete", "#{name} continued setup"
+        assert_empty Dir.children(parent), "#{name} left a partial fixture"
+      end
+
+      unsafe = File.join(parent, "unsafe")
+      Dir.mkdir(unsafe)
+      File.write(File.join(unsafe, "marker"), "untouched")
+      prefix = 'mktemp() { command printf "%s\\n" "$TMPDIR/unsafe"; }'
+      stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script + "\nprintf 'setup complete\\n'\n")
+      refute status.success?
+      refute_includes stdout, "setup complete"
+      assert_equal "untouched", File.read(File.join(unsafe, "marker"))
+      assert_equal ["marker"], Dir.children(unsafe)
+
+      ["factory-runtime-security.abcdef", "factory-runtime-security.ab/../"].each do |name|
+        prefix = "mktemp() { command printf '%s\\n' \"$TMPDIR/#{name}\"; }"
+        _stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script)
+        refute status.success?, "invalid directory #{name} must be rejected"
+        assert_equal "untouched", File.read(File.join(unsafe, "marker"))
+      end
+      File.symlink(unsafe, File.join(parent, "factory-runtime-security.abcdef"))
+      prefix = 'mktemp() { command printf "%s\\n" "$TMPDIR/factory-runtime-security.abcdef"; }'
+      _stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script)
+      refute status.success?, "symlink fixture root must be rejected"
+      assert_equal "untouched", File.read(File.join(unsafe, "marker"))
+    end
+  end
+
   def test_factory_revision_requires_a_full_sha256_hex_identifier
     assert_match FACTORY_REVISION_PATTERN, "a" * 64
     assert_match FACTORY_REVISION_PATTERN, "ABCDEF0123456789" * 4

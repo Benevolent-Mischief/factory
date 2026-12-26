@@ -7,6 +7,7 @@
 3. Coordinate roles through an issue and PR; profiles here are contracts, not automatically installed agents.
 4. For user-facing work, record Product, UX, and Architecture collaboration before implementation and UX review of the actual interface before delivery.
 5. Use the issue, PR, and evidence templates. Record revision-specific outcomes and outstanding gaps.
+6. Before any agent execution or adoption, follow [Agent runtime security](runtime-security.md); role contracts and tool declarations do not prove runtime isolation.
 
 ## Adopting in a product repository
 
