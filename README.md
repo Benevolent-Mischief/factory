@@ -15,7 +15,7 @@ This repository defines a foundation, not an autonomous delivery service. People
 - [Security reporting](SECURITY.md) and [contribution guidance](CONTRIBUTING.md).
 - [Roadmap](docs/roadmap.md) and [architecture decisions](docs/adr/).
 - [Role contracts](profiles/): Product Analyst, UX Designer, Software Architect, Engineering Agent, Quality Engineer, Security Engineer, and Code Reviewer.
-- [Reusable skills](skills/): issue refinement, pull-request evidence, harness engineering, and GitHub Actions hardening review.
+- [Reusable skills](.github/skills/): issue refinement, pull-request evidence, harness engineering, and GitHub Actions hardening review.
 - [Templates](.github/ISSUE_TEMPLATE/): issue, pull request, and evidence templates.
 
 ## Boundaries and status
