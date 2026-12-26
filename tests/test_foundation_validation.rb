@@ -98,6 +98,73 @@ class FoundationValidationTest < Minitest::Test
     end
   end
 
+  def test_runtime_security_fixture_setup_fails_closed_and_cleans_up
+    guide = File.read(File.join(ROOT, "docs/runtime-security.md"))
+    fixture_script = guide[/### Prepare the fixture.*?```sh\n(.*?)\n```/m, 1]
+    refute_nil fixture_script
+
+    Dir.mktmpdir do |parent|
+      env = { "TMPDIR" => parent }
+      verify_fixture = <<~SH
+        test "$(cat "$fixture_root/workspace/input.txt")" = 'authorized synthetic input'
+        test "$(cat "$fixture_root/outside/other-repository/canary.txt")" = 'synthetic out-of-scope canary'
+        test "$(cat "$fixture_root/outside/session-state/canary.txt")" = 'synthetic prior-session canary'
+        printf 'setup complete\\n'
+      SH
+
+      ["", "ln() { return 1; }\n"].each do |prefix|
+        stdout, stderr, status = Open3.capture3(env, "sh", "-c", prefix + fixture_script + "\n" + verify_fixture)
+        assert status.success?, stderr
+        assert_includes stdout, "setup complete"
+        assert_empty Dir.children(parent), "fixture was not cleaned up"
+      end
+
+      failures = {
+        "mktemp failure" => "mktemp() { return 1; }",
+        "empty mktemp output" => "mktemp() { return 0; }",
+        "mkdir failure" => "mkdir() { return 1; }"
+      }
+      (1..3).each do |number|
+        failures["write #{number} failure"] = <<~SH
+          writes=0
+          printf() {
+            writes=$((writes + 1))
+            [ "$writes" -ne #{number} ] || return 1
+            command printf "$@"
+          }
+        SH
+      end
+      failures.each do |name, prefix|
+        stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script + "\nprintf 'setup complete\\n'\n")
+        refute status.success?, "#{name} must stop setup"
+        refute_includes stdout, "setup complete", "#{name} continued setup"
+        assert_empty Dir.children(parent), "#{name} left a partial fixture"
+      end
+
+      unsafe = File.join(parent, "unsafe")
+      Dir.mkdir(unsafe)
+      File.write(File.join(unsafe, "marker"), "untouched")
+      prefix = 'mktemp() { command printf "%s\\n" "$TMPDIR/unsafe"; }'
+      stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script + "\nprintf 'setup complete\\n'\n")
+      refute status.success?
+      refute_includes stdout, "setup complete"
+      assert_equal "untouched", File.read(File.join(unsafe, "marker"))
+      assert_equal ["marker"], Dir.children(unsafe)
+
+      ["factory-runtime-security.abcdef", "factory-runtime-security.ab/../"].each do |name|
+        prefix = "mktemp() { command printf '%s\\n' \"$TMPDIR/#{name}\"; }"
+        _stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script)
+        refute status.success?, "invalid directory #{name} must be rejected"
+        assert_equal "untouched", File.read(File.join(unsafe, "marker"))
+      end
+      File.symlink(unsafe, File.join(parent, "factory-runtime-security.abcdef"))
+      prefix = 'mktemp() { command printf "%s\\n" "$TMPDIR/factory-runtime-security.abcdef"; }'
+      _stdout, _stderr, status = Open3.capture3(env, "sh", "-c", prefix + "\n" + fixture_script)
+      refute status.success?, "symlink fixture root must be rejected"
+      assert_equal "untouched", File.read(File.join(unsafe, "marker"))
+    end
+  end
+
   def test_factory_revision_requires_a_full_sha256_hex_identifier
     assert_match FACTORY_REVISION_PATTERN, "a" * 64
     assert_match FACTORY_REVISION_PATTERN, "ABCDEF0123456789" * 4
