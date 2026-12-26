@@ -109,8 +109,8 @@ end
   docs/governance.md docs/onboarding.md docs/roadmap.md docs/awesome-copilot-adoption.md
   docs/adr/0001-human-coordinated-github-workflow.md
   docs/adr/0002-least-privilege-validation.md
-  skills/issue-refinement/SKILL.md skills/pr-evidence/SKILL.md
-  skills/harness-engineering/SKILL.md skills/github-actions-hardening/SKILL.md
+  .github/skills/issue-refinement/SKILL.md .github/skills/pr-evidence/SKILL.md
+  .github/skills/harness-engineering/SKILL.md .github/skills/github-actions-hardening/SKILL.md
   proposals/LICENSE-AWESOME-COPILOT.txt
   .github/ISSUE_TEMPLATE/config.yml
   .github/ISSUE_TEMPLATE/foundation-change.yml

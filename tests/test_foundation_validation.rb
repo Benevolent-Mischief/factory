@@ -15,11 +15,11 @@ class FoundationValidationTest < Minitest::Test
   end
 
   def copy_repository(directory)
-    paths = %w[README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE docs profiles skills proposals tests]
+    paths = %w[README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE docs profiles proposals tests]
     FileUtils.cp_r(paths.map { |path| File.join(ROOT, path) }, directory)
     github_directory = File.join(directory, ".github")
     FileUtils.mkdir_p(github_directory)
-    %w[workflows ISSUE_TEMPLATE].each do |path|
+    %w[workflows ISSUE_TEMPLATE skills].each do |path|
       FileUtils.cp_r(File.join(ROOT, ".github", path), github_directory)
     end
     FileUtils.cp(File.join(ROOT, ".github/PULL_REQUEST_TEMPLATE.md"), github_directory)
@@ -100,6 +100,29 @@ class FoundationValidationTest < Minitest::Test
 
       refute status.success?
       assert_includes stderr, "requires name, description, and an explicit empty tools allowlist"
+    end
+  end
+
+  def test_native_skill_metadata_and_attribution
+    skills = %w[github-actions-hardening harness-engineering issue-refinement pr-evidence]
+    skills.each do |skill|
+      path = File.join(ROOT, ".github/skills", skill, "SKILL.md")
+      content = File.read(path)
+      frontmatter = content.match(/\A---\n(.*?)\n---\n/m)
+      refute_nil frontmatter, "#{skill} missing frontmatter"
+      metadata = YAML.safe_load(frontmatter[1], permitted_classes: [], aliases: false)
+      assert_equal skill, metadata.fetch("name")
+      assert_kind_of String, metadata.fetch("description")
+      refute_empty metadata.fetch("description").strip
+      refute metadata.key?("allowed-tools"), "#{skill} must not pre-approve tools"
+    end
+    %w[github-actions-hardening harness-engineering].each do |skill|
+      path = File.join(ROOT, ".github/skills", skill, "SKILL.md")
+      content = File.read(path)
+      assert_includes content, "github/awesome-copilot:skills/#{skill}/SKILL.md"
+      assert_includes content, "72b50b3a8e3730d0d4f715cb8202740894414f74"
+      assert File.file?(File.expand_path("../../../proposals/LICENSE-AWESOME-COPILOT.txt", File.dirname(path)))
+      assert_includes content, "(../../../proposals/LICENSE-AWESOME-COPILOT.txt)"
     end
   end
 

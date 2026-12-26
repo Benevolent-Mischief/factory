@@ -16,7 +16,7 @@ Do not claim a reusable workflow or external integration works in a consumer unt
 
 ## Reviewing proposed Copilot agents
 
-The [Awesome Copilot adoption proposal](awesome-copilot-adoption.md) contains draft native agent profiles in a non-discoverable staging directory. They declare no tools and are not operational. Follow its human review and installation checklist before copying any profile into a consumer repository's `.github/agents/` directory. Agent discovery and execution must be verified in that consumer; this foundation does not claim either has been tested.
+The [Awesome Copilot adoption proposal](awesome-copilot-adoption.md) contains original no-tool agent drafts, proposed factory-specific permissions, and a human installation and smoke-test plan. Native agent installation and runtime behavior have not been verified. This PR proposes the four factory skills in a supported discovery location, but their discovery and invocation have not been verified. Neither agents nor skills are automatically inherited by a consumer.
 
 ## Local checks
 

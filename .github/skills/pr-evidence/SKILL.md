@@ -1,3 +1,8 @@
+---
+name: pr-evidence
+description: Record revision-specific pull request checks, reviews, approvals, and outstanding gaps.
+---
+
 # Skill: Pull-request evidence
 
 ## Purpose

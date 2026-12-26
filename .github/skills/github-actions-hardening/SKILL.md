@@ -1,3 +1,8 @@
+---
+name: github-actions-hardening
+description: Review GitHub Actions workflows for security risks when assessing workflow changes or permissions.
+---
+
 # Skill: GitHub Actions hardening review
 
 ## Purpose
@@ -22,4 +27,4 @@ A scoped findings report with command and workflow evidence, unresolved uncertai
 
 ## Provenance
 
-Adapted from `github/awesome-copilot:skills/github-actions-hardening/SKILL.md` at commit `72b50b3a8e3730d0d4f715cb8202740894414f74`. The upstream MIT notice is preserved in [the adoption license](../../proposals/LICENSE-AWESOME-COPILOT.txt).
+Adapted from `github/awesome-copilot:skills/github-actions-hardening/SKILL.md` at commit `72b50b3a8e3730d0d4f715cb8202740894414f74`. The upstream MIT notice is preserved in [the adoption license](../../../proposals/LICENSE-AWESOME-COPILOT.txt).
