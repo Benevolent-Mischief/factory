@@ -112,14 +112,15 @@ immutability_failures = 0
   end
 end
 
-puts "#{count} inputs passed; #{mismatches} mismatches; #{immutability_failures} immutability failures"
+puts "#{count} inputs checked; #{mismatches} mismatches; #{immutability_failures} immutability failures"
+exit 1 unless mismatches.zero? && immutability_failures.zero?
 RUBY
 ```
 
 Actual output:
 
 ```text
-37449 inputs passed; 0 mismatches; 0 immutability failures
+37449 inputs checked; 0 mismatches; 0 immutability failures
 ```
 
 ### Foundation test suite
@@ -155,7 +156,8 @@ Foundation structure is valid.
 - Filesystem isolation has not been demonstrated.
 - Tool restrictions are not equivalent to sandboxing.
 - The Code Reviewer accessed a session-state path outside the repository.
-- Human approval remains pending.
+- PR #8 was formally approved by Michelle Sandford and merged on 2026-12-26. This approval completed the issue #6 smoke-test review; it does not demonstrate runtime isolation or remove approval requirements for future sensitive changes.
+- Future sensitive profile, permission, workflow, distribution or protection changes still require both-maintainer agreement and formal human PR approval.
 - Session identifiers are intentionally omitted; none were invented.
 
 No commit or push was performed.
