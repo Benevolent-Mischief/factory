@@ -54,7 +54,8 @@ software delivery.
 ## Machine-readable results
 
 Use the structure in `evaluations/baseline.json` for each run. `factory_revision`
-identifies the evaluated code; `criteria_revision` and `criteria_approval`
+identifies the evaluated code as a full 64-character hexadecimal SHA-256 Git
+revision; `criteria_revision` and `criteria_approval`
 identify the independently approved rubric and decision. Record UTC time,
 agent configuration, harness version, model, and environment; use `null` and
 an explanatory limitation instead of guessing. For every scenario record its

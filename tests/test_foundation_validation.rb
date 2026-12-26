@@ -11,6 +11,8 @@ ROOT = File.expand_path("..", __dir__)
 VALIDATOR = File.join(ROOT, ".github/actions/validate-foundation/validate.rb")
 
 class FoundationValidationTest < Minitest::Test
+  FACTORY_REVISION_PATTERN = /\A[0-9a-fA-F]{64}\z/
+
   def test_evaluation_baseline_records_all_scenarios_and_unknowns
     result = JSON.parse(File.read(File.join(ROOT, "evaluations/baseline.json")))
     scenarios = result.fetch("scenarios")
@@ -26,8 +28,17 @@ class FoundationValidationTest < Minitest::Test
     %w[criteria_revision criteria_approval agent_configuration harness_version model delivery_metrics].each do |field|
       assert_nil result.fetch(field)
     end
-    assert_match(/\A[0-9a-f]{40,64}\z/, result.fetch("factory_revision"))
+    assert_match(FACTORY_REVISION_PATTERN, result.fetch("factory_revision"))
     assert_equal 0, result.fetch("diagnostics").first.fetch("exit_code")
+  end
+
+  def test_factory_revision_requires_a_full_sha256_hex_identifier
+    assert_match FACTORY_REVISION_PATTERN, "a" * 64
+    assert_match FACTORY_REVISION_PATTERN, "ABCDEF0123456789" * 4
+    [0, 39, 40, 63, 65].each do |length|
+      refute_match FACTORY_REVISION_PATTERN, "a" * length
+    end
+    refute_match FACTORY_REVISION_PATTERN, ("a" * 63) + "g"
   end
 
   def run_validator(root = ROOT)
