@@ -137,6 +137,9 @@ This ADR proposes no protection reduction and records no maintainer decision.
 - **Next action:** Maintainers assign the 10B owner, confirm safe validation
   prerequisites and decide the open questions above.
 - **Both-maintainer agreement:** Not recorded.
+- **Decision evidence:** Record each maintainer's name, explicit attestation
+  link, UTC date, approved scope, conditions and exclusions. Do not treat one
+  attestation as agreement from both.
 - **Residual-risk decision:** Not recorded; no workload is approved.
 
 ## Consequences

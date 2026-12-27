@@ -518,6 +518,12 @@ retry with broader access.
 | Are workflow and branch protections, required checks, independent review and human approval effective on the actual repository? | Inspect current settings and demonstrate revision-specific checks/reviews; a merge gate does not prevent disclosure during execution. | Not recorded. | No setting is presumed; no decision recorded. |
 | Is residual risk acceptable for any bounded workload, and what data/workloads remain excluded? | Record owner, scope, conditions, limitations and exact evidence in issue #10; residual risk must not be inferred from a passing synthetic probe. | Not recorded. | No approval or residual-risk acceptance recorded. |
 
+When a decision is made, its record must name each of the two maintainers and
+link each explicit attestation separately, include the UTC date, decision,
+approved workload/data scope, exclusions, conditions and supporting evidence.
+Until both links exist, keep the decision `not recorded`; do not infer
+agreement from assignment, participation or review.
+
 Both maintainers must record agreement for any sensitive policy, workflow,
 permission, distribution or protection change; formal human approval and merge
 remain subject to repository protections. If they do not agree or required
