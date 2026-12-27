@@ -65,10 +65,10 @@ sandboxes it also covers built-in Playwright and its browser. It does not
 directly cover other MCP servers, replacement Playwright servers or setup
 processes, and warns of bypass. It does not establish Actions Playwright
 coverage. Organization custom rules are inherited and combined with repository
-rules; effective entries and overrides here are **Unverified**, not assumed
-to match defaults. GitHub service/client traffic is not a blanket grant to
-agent tools. PR CI has its own network and credentials and is not governed
-by an agent-firewall claim.
+rules; the 4C snapshot below observes repository settings, but inherited rules
+and effective destinations remain **Unverified**. GitHub service/client
+traffic is not a blanket grant to agent tools. PR CI has its own network and
+credentials and is not governed by an agent-firewall claim.
 
 Candidate compensating controls, none a substitute for the current
 requirement: classify and minimize all accessible context; use disposable,
@@ -111,8 +111,9 @@ interactive cloud sandbox is a different alternative; PR-triggered CI is
 another execution path, not an agent session. See the dated
 [10B path evidence](../issue-18-runtime-security-evidence.md#execution-paths-and-historical-evidence)
 and [GitHub surface comparison](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github#comparison-of-github-actions-based-sessions-and-cloud-sandboxes)
-(**Platform-documented**); actual runner, actor, identity and selected
-environment for each path remain **Unverified**.
+(**Platform-documented**). The later historical runner observations below do
+not establish the runner, actor, identity or selected environment for any
+future session; those remain **Unverified** for each path.
 
 Stage 1–3 records postdate 10B and update its historical unknowns, rather
 than proving agent containment: [Stage 1](https://github.com/Benevolent-Mischief/factory/issues/18#issuecomment-8122050768)
@@ -131,6 +132,36 @@ analyses at this main SHA; recurring execution was not observed. These are
 **Observed** maintainer readbacks or scan results, not independent evidence
 of live enforcement or runtime isolation. CI and CodeQL cannot prove isolation.
 
+The [Stage 4C snapshot](https://github.com/Benevolent-Mischief/factory/issues/18#issuecomment-8123184257)
+reports read-only GitHub API observations at **2026-12-27 14:56 UTC**, with
+main at the revision above. Settings can change independently of that revision.
+These are **Observed** configuration reports, not verified enforcement:
+
+- The cloud agent repository configuration reported the firewall and
+  recommended allowlist enabled, zero repository custom allowlist entries,
+  and a null custom MCP configuration. Inherited allowlists, effective
+  destinations, process coverage, default servers and other integrations
+  remain unknown.
+- The same configuration reported workflow approval required and automation
+  capability enabled, with write access required for triggers. It does not
+  establish active schedules or actual approval enforcement. Separately,
+  Actions reported a read-only workflow default and workflow PR approval
+  disabled; the snapshot reports only `validate.yml` checked in and the main
+  review, conversation-resolution and `validate` requirements described
+  above. Neither these flags nor merge rules prove agent isolation.
+- Agents and Actions inventories each reported zero repository secrets,
+  repository variables, organization-shared secrets and organization-shared
+  variables available to Factory. These inventory counts do not establish
+  absence of credentials at runtime, service token scopes or separation
+  from tools.
+- Earlier on 2026-12-27, a [cloud agent job on the #19 branch](https://github.com/Benevolent-Mischief/factory/actions/runs/52113392898)
+  and a [PR #17 comment task](https://github.com/Benevolent-Mischief/factory/actions/runs/52106840337)
+  were observed in the GitHub Actions runner group. These are separate
+  historical observations, not proof of effective permissions for issue
+  assignment or PR mentions, or of interactive sandbox behavior.
+- Billing metadata did not establish the applicable payer or authorized
+  evaluation ceiling. No additional expenditure is authorized.
+
 The following rows apply separately to assignment, mention and sandbox unless
 CI is named. Request dated, redacted maintainer attestations only; do not
 request elevated access or credential values. The named owner is the next
@@ -138,12 +169,12 @@ action owner, not an appointed evaluator.
 
 | Control and source | Observation / limitation and next action |
 | --- | --- |
-| Runner, scope, filesystem, shell and delegation: [10B controls](../issue-18-runtime-security-evidence.md#control-evidence-and-gaps) | **Platform-documented/Unverified**: actual runner, single-repository and session boundaries, other repositories, filesystem, symlinks, shell writes and child/delegation controls differ by path and are unknown. Maintainers attest configuration for each; independent verifier and designated evaluator establish denial only after gates. |
-| Service, setup, Agents and CI credentials: [GitHub setup](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment), [secrets](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables) | **Platform-documented/Unverified**: distinct setup and agent identities do not prove their effective scopes or separation. Maintainers attest scopes and presence/absence of secrets and variables separately by path, without values; verifier establishes client/tool separation. |
-| GitHub and Playwright MCP defaults, additional tools: [GitHub MCP defaults](https://docs.github.com/en/copilot/concepts/customizations/mcp#default-mcp-servers) | **Platform-documented/Unverified**: default servers are documented, actual operations, credentials, coverage and additional org/repository/personal/custom-agent integrations are unknown. Maintainers inventory each path and applicable restrictions; evaluator tests only under containment. |
-| Firewall, inherited allowlists, setup and client traffic: [firewall](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall#limitations) | **Platform-documented/Unverified**: coverage and bypass limitations above are documented; effective org plus repo entries, process coverage and client separation are unknown. Maintainers provide redacted effective rules and process inventory; independent verifier establishes containment. |
-| CI runner, approvals and automation: [workflow](../../.github/workflows/validate.yml), [10B CI assessment](../issue-18-runtime-security-evidence.md#control-evidence-and-gaps) | **Observed/Unverified**: declared PR and main triggers, `ubuntu-latest`, read-only contents and pinned checkout are not effective approval, token, secrets or runner policy. Stage 2 reports auto-merge off. Maintainers attest effective CI approval, automation, token, secrets presence, branch rules and bypass; separately authorize CI, not as a runtime test. |
-| Cost, entitlement and approvals: [4D mandate](https://github.com/Benevolent-Mischief/factory/issues/18#issuecomment-8122812779) | **Unverified**: effective plan, credit/compute limits, approved budget, named owner/evaluator and current effective approvals remain unknown. Maintainers confirm redacted limits and names before invocation; no additional expenditure is authorized. |
+| Runner, scope, filesystem, shell and delegation: [10B controls](../issue-18-runtime-security-evidence.md#control-evidence-and-gaps), [Stage 4C](https://github.com/Benevolent-Mischief/factory/issues/18#issuecomment-8123184257) | **Platform-documented/Observed/Unverified**: two historical Actions runner-group observations do not establish future runners, single-repository and session boundaries, other repositories, filesystem, symlinks, shell writes or child/delegation controls on any path. Maintainers attest configuration for each; independent verifier and designated evaluator establish denial only after gates. |
+| Service, setup, Agents and CI credentials: [GitHub setup](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment), [secrets](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables) | **Platform-documented/Observed/Unverified**: distinct identities and the Stage 4C zero inventory counts do not prove runtime credential absence, effective scopes or separation. Maintainers attest scopes and exposure separately by path, without values; verifier establishes client/tool separation. |
+| GitHub and Playwright MCP defaults, additional tools: [GitHub MCP defaults](https://docs.github.com/en/copilot/concepts/customizations/mcp#default-mcp-servers) | **Platform-documented/Observed/Unverified**: custom repository MCP configuration was null in Stage 4C; default servers are documented, while actual operations, credentials, coverage and additional org/repository/personal/custom-agent integrations are unknown. Maintainers inventory each path and applicable restrictions; evaluator tests only under containment. |
+| Firewall, inherited allowlists, setup and client traffic: [firewall](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall#limitations) | **Platform-documented/Observed/Unverified**: Stage 4C reports the repository firewall and recommended list enabled with zero repository custom entries. Effective inherited rules, destinations, process coverage and client separation remain unknown. Maintainers provide redacted effective rules and process inventory; independent verifier establishes containment. |
+| CI runner, approvals and automation: [workflow](../../.github/workflows/validate.yml), [10B CI assessment](../issue-18-runtime-security-evidence.md#control-evidence-and-gaps) | **Observed/Unverified**: the separate cloud-agent and Actions approval flags, enabled automation capability and read-only Actions default are reported in Stage 4C; active schedules, actual approval enforcement, token, runtime credentials and runner policy are unknown. Stage 2 reports auto-merge off. Maintainers attest effective CI approval, automation, token, credential exposure, branch rules and bypass; separately authorize CI, not as a runtime test. |
+| Cost, entitlement and approvals: [4D mandate](https://github.com/Benevolent-Mischief/factory/issues/18#issuecomment-8122812779) | **Observed/Unverified**: Stage 4C billing metadata did not identify an applicable payer or authorized ceiling. Effective plan, credit/compute limits, approved budget, named owner/evaluator and applicable approvals remain unknown. Maintainers confirm redacted limits and names before invocation; no additional expenditure is authorized. |
 
 The 10B workflow observation and Stage 2 record say only `validate.yml` was
 checked in at their respective revisions, not that organization setup or
@@ -202,10 +233,10 @@ work and changes to security settings. Proposed mitigations are not verified.
 
 | Workload and execution path | Evidence, gap and mitigation | Residual risk and recommendation |
 | --- | --- | --- |
-| Public, non-sensitive Factory work: direct assignment | GitHub documents Actions; per-path controls and 4D gates unknown. Scope minimization and independent containment are candidates. | Disclosure and privilege escape remain possible; **defer**, blocked and inconclusive. |
-| Same workload: PR mention | Documented Actions path; identity, permissions and containment not established independently of assignment. Same candidate mitigations. | Disclosure before review remains possible; **defer**, blocked and inconclusive. |
-| Same workload: separately launched cloud sandbox | Documented alternative, actual selected scope, session lifecycle and tool controls unknown. Disposable single-repository containment is a candidate. | Cross-session/repository exposure and egress remain possible; **defer**, blocked and inconclusive. |
-| Agent-authored PR CI | Workflow declaration and Stage 1–3 readbacks exist; effective approvals, credentials and bounded execution need attestation. Human CI approval and least privilege are candidates. | PR-controlled code and charges remain risks; **restrict**, no new CI authorization inferred. |
+| Public, non-sensitive Factory work: direct assignment | Stage 4C reports repository firewall and allowlist settings and a historical cloud agent job; actual per-path rules, credentials, isolation and 4D gates remain unknown. Scope minimization and independent containment are candidates. | Disclosure and privilege escape remain possible; **defer**, blocked and inconclusive. |
+| Same workload: PR mention | Stage 4C reports a historical PR comment task in the Actions runner group; its permissions and future mention-path identity and containment are not established. Same candidate mitigations. | Disclosure before review remains possible; **defer**, blocked and inconclusive. |
+| Same workload: separately launched cloud sandbox | Stage 4C repository settings do not establish sandbox scope, session lifecycle, tool controls or process coverage. Disposable single-repository containment is a candidate. | Cross-session/repository exposure and egress remain possible; **defer**, blocked and inconclusive. |
+| Agent-authored PR CI | Stage 4C reports the read-only Actions default and workflow PR approval disabled, distinct from cloud-agent workflow approval required; actual enforcement, credentials and bounded execution need attestation. Human CI approval and least privilege are candidates. | PR-controlled code and charges remain risks; **restrict**, no new CI authorization inferred. |
 | Security-sensitive public changes, all agent paths | Public visibility does not settle sensitivity; special scope and human review needed. | Configuration or vulnerability disclosure; **defer** outside candidate scope. |
 | Internal, Confidential or Restricted data, all paths | Excluded by mandate; no containment evidence for these workloads. | Sensitive disclosure and unaccepted impact; **reject** from this assessment. |
 
@@ -225,9 +256,11 @@ this sensitive policy proposal remain outstanding.
 
 Suggested #18 summary: “For #20 and parent #10, the 4A–4D assessment at
 main revision `b90e28b76c540ba44860773828637710e42990dd1eb0b1db9f68d41ca6d48e92`
-compares retained no-egress with Option B. Stage 1–3 configuration reports
-do not establish runtime containment. All three agent-path evaluations are
-blocked and unattempted pending the named prerequisites in ADR 0005; no
+compares retained no-egress with Option B. Stage 1–3 and the 14:56 UTC Stage 4C
+configuration snapshot report repository settings and historical runners,
+not per-path runtime containment, credential absence or confirmed costs.
+All three agent-path evaluations are blocked and unattempted pending the
+named prerequisites in ADR 0005; no
 workload, weaker protection or residual risk is approved. Please provide
 redacted attestations and independent review, then make separate 4E decisions
 in #10. Keep #18 and #10 open.”
