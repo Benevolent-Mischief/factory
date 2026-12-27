@@ -1,6 +1,7 @@
 # 10B runtime-security evidence review
 
-**Assessed Factory revision:** `626d4646c5e54761c75bcce0bf5f3874bba7a51db9daf9a30596d92dd1d21cbe`  
+**Assessed Factory revision:** `626d4646c5e54761c75bcce0bf5f3874bba7a51db9daf9a30596d92dd1d21cbe`
+
 **UTC date:** 2026-12-27. **Scope:** evidence review for
 [#18](https://github.com/Benevolent-Mischief/factory/issues/18), parent
 [#10](https://github.com/Benevolent-Mischief/factory/issues/10); this is not
