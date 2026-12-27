@@ -9,6 +9,11 @@ allowlist is not filesystem isolation, and omitting an `edit` tool does not
 make a role read-only if it can execute shell commands.
 
 **Current disposition: runtime isolation is not verified for factory roles.**
+
+[ADR 0005](adr/0005-risk-based-runtime-security.md) assesses a proposed
+alternative for public, non-sensitive Factory work only. It is not approved:
+the existing no-tool-egress and containment requirements below remain in force.
+
 The Issue 6 smoke test observed VS Code Copilot sessions, shell diagnostics,
 and file creation, but did not demonstrate filesystem isolation or effective
 permission enforcement. The Code Reviewer accessed a session-state path

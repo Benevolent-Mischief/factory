@@ -331,6 +331,18 @@ class FoundationValidationTest < Minitest::Test
     end
   end
 
+  def test_missing_risk_based_runtime_security_adr_is_reported
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      FileUtils.rm(File.join(directory, "docs/adr/0005-risk-based-runtime-security.md"))
+
+      _stdout, stderr, status = run_validator(directory)
+
+      refute status.success?
+      assert_includes stderr, "Missing required file: docs/adr/0005-risk-based-runtime-security.md"
+    end
+  end
+
   def test_missing_role_section_is_reported
     Dir.mktmpdir do |directory|
       copy_repository(directory)

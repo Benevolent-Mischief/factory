@@ -111,6 +111,7 @@ end
   docs/adr/0002-least-privilege-validation.md
   docs/adr/0003-hybrid-team-execution.md
   docs/adr/0004-github-native-execution.md
+  docs/adr/0005-risk-based-runtime-security.md
   .github/skills/issue-refinement/SKILL.md .github/skills/pr-evidence/SKILL.md
   .github/skills/harness-engineering/SKILL.md .github/skills/github-actions-hardening/SKILL.md
   proposals/LICENSE-AWESOME-COPILOT.txt
