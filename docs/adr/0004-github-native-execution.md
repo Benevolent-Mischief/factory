@@ -123,6 +123,22 @@ This ADR proposes no protection reduction and records no maintainer decision.
   configuration and reviewer authority must be confirmed, not inferred from
   GitHub documentation.
 
+### 10B handover state
+
+- **Issue:** [#10](https://github.com/Benevolent-Mischief/factory/issues/10),
+  remains open.
+- **10B owner:** Not assigned by this proposal; maintainers must name an owner.
+- **Factory revision and criteria revision:** Record the full revisions before
+  validation; no evaluation criteria approval is recorded here.
+- **Evidence received:** Historical Issue 6 VS Code observations and current
+  official GitHub documentation only; neither verifies the cloud runtime.
+- **Missing evidence:** Actual settings, runtime configuration, safe positive
+  and negative probes, independent review and explicit risk decisions.
+- **Next action:** Maintainers assign the 10B owner, confirm safe validation
+  prerequisites and decide the open questions above.
+- **Both-maintainer agreement:** Not recorded.
+- **Residual-risk decision:** Not recorded; no workload is approved.
+
 ## Consequences
 
 The proposed flow keeps scope, decisions and evidence in familiar GitHub

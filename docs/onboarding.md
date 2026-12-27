@@ -17,7 +17,7 @@ Do not claim a reusable workflow or external integration works in a consumer unt
 
 ## Reviewing proposed Copilot agents
 
-The [Awesome Copilot adoption proposal](awesome-copilot-adoption.md) contains original no-tool agent drafts, proposed factory-specific permissions, and a human installation and smoke-test plan. Native agent installation and runtime behavior have not been verified. This PR proposes the four factory skills in a supported discovery location, but their discovery and invocation have not been verified. Neither agents nor skills are automatically inherited by a consumer.
+The [Awesome Copilot adoption proposal](awesome-copilot-adoption.md) contains original no-tool agent drafts, proposed factory-specific permissions, and a human installation and smoke-test plan. Native agent installation and runtime behavior have not been verified. The repository includes proposed factory skills in a supported discovery location, but their discovery and invocation have not been verified. Neither agents nor skills are automatically inherited by a consumer.
 
 ## Local checks
 
@@ -30,7 +30,7 @@ ruby .github/actions/validate-foundation/validate.rb .
 
 GitHub workflow status, independent review, and maintainer approval must be checked separately. Local test results do not stand in for them.
 
-## Proposed GitHub-native minimum
+## Proposed GitHub-native baseline
 
 The proposed [ADR 0004](adr/0004-github-native-execution.md) and
 [runtime-security baseline](runtime-security.md) are not active configuration
@@ -39,7 +39,7 @@ the repository, task, role, data and runtime; identify a human owner; and
 confirm the exact Copilot plan and policies. No consumer may infer that this
 foundation's documentation, roles or validation apply automatically.
 
-The proposed minimum is:
+The following are proposed minimum consumer requirements:
 
 1. Use a human-scoped GitHub Issue and a GitHub-hosted Copilot cloud session
    for one authorized repository only. Keep local VS Code and local CLI
@@ -66,6 +66,12 @@ The proposed minimum is:
    Obtain explicit consumer-maintainer approval before work begins.
 
 ### Blocked workloads and escalation
+
+Ordinary execution of Factory roles remains blocked until issue
+[#10](https://github.com/Benevolent-Mischief/factory/issues/10) has verified
+the target controls and the required residual-risk decisions are recorded.
+A consumer must independently meet these prerequisites and record its own
+approval; issue #10 does not approve consumer use.
 
 Block work that needs local-machine access; multiple repositories or sessions
 with an unverified boundary; real secrets, credentials or sensitive data;

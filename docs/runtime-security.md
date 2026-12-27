@@ -427,10 +427,25 @@ residual-risk acceptance is implied by this document.
 
 Issue [#10](https://github.com/Benevolent-Mischief/factory/issues/10) remains
 open. This 10A proposal is not an evaluation or environment approval. The 10B
-owner should use the
+owner, once assigned, should use the
 [evaluation protocol](evaluations.md) and blank
 [runtime-security record template](../evaluations/runtime-security-record-template.json);
 keep permission-probe records separate from the E01–E09 behavior baseline.
+
+### Handover record
+
+- **10B owner:** Not assigned; both maintainers must name an owner.
+- **Issue/PR and exact Factory revision:** Issue #10; record the full PR-head
+  SHA before validation.
+- **Criteria revision and approval:** Not approved or recorded.
+- **Evidence received:** Issue 6 historical observations and official
+  documentation only; no cloud-runtime configuration or probe evidence.
+- **Missing evidence:** Actual settings and plan/cost, containment, positive
+  and negative permission probes, independent review, and residual-risk
+  decisions.
+- **Next action:** Assign the owner, approve safe criteria and scope, and
+  confirm prerequisites below before any invocation.
+- **Both-maintainer agreement and residual-risk decision:** Not recorded.
 
 ### Configuration and evidence to confirm
 
@@ -495,13 +510,13 @@ retry with broader access.
 
 ### Decisions required from both maintainers
 
-| Decision | Evidence and consequence | Pending outcome |
-| --- | --- | --- |
-| Is the observed cloud-sandbox boundary adequate for one-repository work? | Configuration plus positive/negative filesystem, shell, session and repository probes; a gap means ordinary execution stays blocked. | No decision recorded. |
-| Can default firewall/recommended dependency egress replace the current no-tool-network requirement? | Assess process coverage, allowed hosts and bypass risk. Approval accepts a weaker exfiltration boundary; alternative is no agent execution until equivalent no-egress containment is verified. | No decision recorded; no reduction is accepted. |
-| Are tools, secrets, MCP, Actions agent sessions, setup steps, private networking, automation or another service necessary? | Document requirement, evidence, benefit, risk, cost and a least-privilege alternative for each. Scope expansion can increase exposure and cost. | Default is none; no exception approved. |
-| Are workflow and branch protections, required checks, independent review and human approval effective on the actual repository? | Inspect current settings and demonstrate revision-specific checks/reviews; a merge gate does not prevent disclosure during execution. | No setting is presumed; no decision recorded. |
-| Is residual risk acceptable for any bounded workload, and what data/workloads remain excluded? | Record owners, conditions, limitations and exact evidence in issue #10; residual risk must not be inferred from a passing synthetic probe. | No approval or residual-risk acceptance recorded. |
+| Decision | Evidence and consequence | Decision record (both maintainers, links, UTC date, scope and conditions) | Pending outcome |
+| --- | --- | --- | --- |
+| Is the observed cloud-sandbox boundary adequate for one-repository work? | Configuration plus positive/negative filesystem, shell, session and repository probes; a gap means ordinary execution stays blocked. | Not recorded. | No decision recorded. |
+| Can default firewall/recommended dependency egress replace the current no-tool-network requirement? | Assess process coverage, allowed hosts and bypass risk. Approval accepts a weaker exfiltration boundary; alternative is no agent execution until equivalent no-egress containment is verified. | Not recorded. | No decision recorded; no reduction is accepted. |
+| Are tools, secrets, MCP, Actions agent sessions, setup steps, private networking, automation or another service necessary? | Document requirement, evidence, benefit, risk, cost and a least-privilege alternative for each. Scope expansion can increase exposure and cost. | Not recorded. | Default is none; no exception approved. |
+| Are workflow and branch protections, required checks, independent review and human approval effective on the actual repository? | Inspect current settings and demonstrate revision-specific checks/reviews; a merge gate does not prevent disclosure during execution. | Not recorded. | No setting is presumed; no decision recorded. |
+| Is residual risk acceptable for any bounded workload, and what data/workloads remain excluded? | Record owner, scope, conditions, limitations and exact evidence in issue #10; residual risk must not be inferred from a passing synthetic probe. | Not recorded. | No approval or residual-risk acceptance recorded. |
 
 Both maintainers must record agreement for any sensitive policy, workflow,
 permission, distribution or protection change; formal human approval and merge
@@ -513,10 +528,16 @@ and the existing [evaluation guidance](evaluations.md).
 
 ## Minimum consumer onboarding requirements
 
+**Ordinary Factory agent execution remains blocked** until issue
+[#10](https://github.com/Benevolent-Mischief/factory/issues/10) has verified
+the target controls and the required residual-risk decisions are recorded.
+Each consumer must independently meet these prerequisites and record its own
+approval; issue #10 does not approve consumer use.
+
 Before a consuming repository adopts a role or runs an agent:
 
 1. Obtain local maintainer authorization and identify a named human owner for
-   permissions, incident escalation, and approval.
+   permissions, incident escalation, cost approval and delivery decisions.
 2. Pin the source to a reviewed full commit SHA; document local adaptations
    and verify current platform support and configuration in that repository.
 3. Use a disposable, least-privileged workspace and account. Verify denied
@@ -528,13 +549,29 @@ Before a consuming repository adopts a role or runs an agent:
    and inference traffic. Any later need for tool credentials, private
    networking, a self-hosted runner, or paid environment needs separate security
    review and explicit approval.
-5. Keep existing branch protections and required human review. Require review
-   of agent configuration and workflow changes by authorized maintainers;
-   ensure untrusted agent output does not execute with secrets or write
-   privileges.
-6. Record exact configuration, revisions, test outcomes, limitations, and
-   approval evidence. Treat unknown or untested controls as blockers for
-   sensitive data or production access.
+5. Record the plan, enabled policies, allowance and budget limits, applicable
+   currency and usage period, estimated/known cost, named cost approver, and
+   explicit authorization before invocation. Stop if entitlement, limits or
+   cost cannot be confirmed; no paid feature is approved by this guide.
+6. Before user-facing work, record Product Analyst, UX Designer and Software
+   Architect collaboration. Preserve applicable Quality and Security reviews,
+   separate Code Reviewer assessment, UX review of the actual implemented
+   interface, independent human review and human approval/merge under local
+   protections. Review agent, role, workflow and MCP configuration by
+   authorized maintainers; ensure untrusted output does not execute with
+   secrets or write privileges.
+7. Record exact configuration, full revisions, criteria, test outcomes,
+   limitations, plan/cost evidence, owner, and approvals. Make a separate
+   residual-risk record identifying the decision owner, workload/data scope,
+   exclusions, conditions, evidence and maintainer decision link. A normal
+   task authorization or passing probe is not residual-risk acceptance.
+8. Follow the consumer's private vulnerability-reporting policy. Never put
+   unpatched vulnerabilities, secrets, private paths or personal data in a
+   public issue or PR. If no safe private route is available, stop and ask
+   maintainers for one without publishing sensitive details; see
+   [Factory's reporting guidance](../SECURITY.md) for this repository.
+   Unknown or untested controls remain blockers for sensitive data or
+   production access.
 
 SpeakerOps and other consumer repositories are outside this issue’s
 implementation scope. Adoption there requires separate product-maintainer
