@@ -428,6 +428,9 @@ residual-risk acceptance is implied by this document.
 
 ## Handover to issue 10B
 
+See the [10B evidence review](issue-18-runtime-security-evidence.md) for the
+revision-specific assessment, outstanding evidence and recommended dispositions.
+
 Issue [#10](https://github.com/Benevolent-Mischief/factory/issues/10) remains
 open. This 10A proposal is not an evaluation or environment approval. The 10B
 owner, once assigned, should use the
