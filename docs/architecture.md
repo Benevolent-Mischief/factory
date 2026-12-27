@@ -15,6 +15,8 @@ This repository is a small, GitHub-native foundation for repeatable software wor
 
 There is no cross-repository inheritance or automatic profile discovery. If a consumer later adopts this material, reviewed copies must record the source full commit SHA and document local adaptations. A shared reusable workflow is deferred until an immutable reviewed revision and consumer behavior have been tested.
 
+The proposed [hybrid team execution decision](adr/0003-hybrid-team-execution.md) describes how a human coordinator may combine role contributions while preserving independent review and governance.
+
 ## User-facing delivery path
 
 1. A human scopes the request and identifies the Product Analyst, UX Designer, and Software Architect.
