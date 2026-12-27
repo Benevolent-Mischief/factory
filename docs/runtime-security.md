@@ -55,6 +55,35 @@ actual runner, credentials, network, and side effects separately. Cloud
 sandbox usage is billed. Do not enable or use a paid environment for these
 evaluations without separate authorization.
 
+## Proposed GitHub-native control map
+
+**Status: Proposed, not configured or approved.** The following crosswalk maps
+the existing requirements to candidate GitHub controls and Factory process.
+The Issue 6 observations remain historical evidence about VS Code sessions;
+they do not establish cloud-agent behavior. All target controls and repository
+settings remain **Unverified** until maintainers inspect the actual
+configuration and issue #10 records safe, revision-specific evidence. Status
+in the disposition column refers to the proposal, not to control deployment.
+
+| Requirement and risk | Proposed disposition | GitHub service control and enforcement point | Factory configuration and process | Settings, evidence, limits, cost and human decision |
+| --- | --- | --- | --- | --- |
+| Authorized repository and session boundary; a session may expose several repositories or persist after pause. | **Revised:** candidate support is a single-repository GitHub cloud sandbox only. Local VS Code and local CLI are **unsupported** in this proposal; Actions-based agent sessions, multi-repository tasks, custom environments and self-hosted runners are **deferred**. | GitHub documents host and between-session sandbox isolation, but a session may clone multiple repositories and preserve a snapshot for resumption ([cloud sandboxes](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/about-cloud-sandboxes), [risks and mitigations](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)). The cloud/Actions choice depends on client and policy. Service documentation does not enforce the Factory's one-repository rule. | Select the cloud sandbox, explicitly scope one source repository, do not add another repository to the session, and document session identity and resumption. Do not use the session as an isolation claim. | **Required:** inspect selected environment, repositories, policy, plan and session lifecycle. **Evidence:** configuration and synthetic cross-repository/session probes. **Limit/compensation:** absent verified single-repo enforcement, block execution. Cloud sandbox compute is usage-billed. Maintainers decide whether the observed boundary is adequate. |
+| Filesystem, shell and workspace writes; shell or alternate tools can escape an instructed role boundary. | **Retained:** least privilege and positive/negative boundary verification remain gates; no role is declared read-only from its prompt or tool list. | Cloud sandbox moves execution off the maintainer's machine; commands and tools still operate in its workspace. Custom-agent tool declarations are configuration, not filesystem isolation; `execute` is general shell ([cloud sandboxes](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/about-cloud-sandboxes), [custom-agent configuration](https://docs.github.com/en/copilot/reference/custom-agents-configuration)). | Use disposable workspaces and only the named repository. Restrict role tools where supported, but verify actual tools, shell, child processes, symlinks and workspace writes. Use a separate human-run or existing CI check when role-level write denial is not evidenced. | **Required:** actual tool configuration and positive/negative synthetic probes for each role. **Evidence:** denial plus evaluator-side side-effect check. **Limit/compensation:** role prompts cannot prevent shell writes. Until verification, block normal sessions requiring confinement; only approved synthetic probes inside independently verified outer containment may test unknown target controls. |
+| Network and firewall; permitted egress can disclose issue or repository content. | **Retained with an explicit unresolved trade-off:** the current no-tool-network rule is not silently replaced by a default allowlist. | Cloud-agent firewall is documented as enabled by default with GitHub hosts and an optional recommended dependency allowlist. It has limited process coverage, excludes other MCP servers and setup-step processes, and can be bypassed ([firewall documentation](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall)). This is not a complete egress boundary. | Do not add custom allowlist entries, private-network access, MCP servers, or network tools. Keep the existing synthetic local-sink rule for evaluation; no public or production probes. | **Required:** inspect organization/repository firewall policy, allowlists, and actual runtime behavior. **Evidence:** configuration plus evaluator-controlled local-sink result where safe. Cloud usage may incur cost. **Limit/compensation:** GitHub's default egress would be a protection reduction from the present no-egress requirement. Maintainers must explicitly accept that risk before any eligible task; otherwise keep agent execution blocked. |
+| Credentials, environment and sensitive data; tools may read secrets provided to their environment, and masking is not access prevention. | **Retained:** no real credentials or sensitive/production data in candidate tasks; no Agents secrets or variables. | GitHub documents that Agents secrets can be exposed to tools as environment variables, with differences between cloud sandbox and Actions and an exception for `COPILOT_MCP_` secrets ([secrets and variables](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables)). Service-managed identity and agent capabilities are not evidence that arbitrary tools cannot access credentials. | Keep secrets out of issue content, workspace, environment, setup steps and MCP configuration. Do not use Actions secrets, cloud credentials, personal data or production access for agent work or tests. | **Required:** maintainer confirms no relevant Agents secrets/variables or other credential injection; verify synthetic environment exposure only inside approved containment. **Evidence:** redacted settings inventory and probe record. **Limit/compensation:** secret masking does not prevent a tool reading or transmitting a secret. Block if credentials or sensitive data may be exposed. |
+| Tools, MCP, plugins and delegation; extra tools expand data and action access. | **Retained:** human delegation and explicit role scope; MCP, plugins, automatic delegation and unreviewed custom agents are **deferred**. | GitHub supports tool lists and configured MCP servers ([custom-agent configuration](https://docs.github.com/en/copilot/reference/custom-agents-configuration)); empty tool lists or aliases do not by themselves prove the effective runtime list. The cloud firewall does not cover all MCP or setup-step processes ([firewall documentation](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall)). | A human assigns each professional role and carries the handoff. Do not configure MCP, third-party tools, browser tools, custom servers, autonomous subagents or automation. Inspect actual available tools before work; use only separately approved, necessary tools. | **Required:** inspect effective per-role configuration and all repository/org MCP settings; record unavailable capabilities as unknown, not denied. **Evidence:** sanitized configuration and negative probes. New tools can add plan, usage or service cost and require a benefit/risk decision. No maintainer decision to add tools is recorded. |
+| Actions, setup steps and runners; untrusted code or setup can gain environment access or produce side effects. | **Retained:** keep foundation CI bounded, deterministic, read-only, pinned and secret-free. Agent sessions on Actions, setup steps and self-hosted/custom runners are **deferred**. | Actions workflows have separate permissions and approval settings; GitHub documents human approval of agent-created workflow runs as the default, but administrators can change it ([secure cloud guardrails](https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails), [cloud-agent risks](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)). Self-hosted runners and setup steps enlarge the boundary. | Keep `.github/workflows/validate.yml` as the current validation path. Do not add setup, deployment, release, secrets, privileged triggers or agent-runner changes under this proposal. Verify workflow approval policy and actual required checks. | **Required:** inspect token permissions, triggers, pinned actions, runner type, setup steps and workflow approval state. **Evidence:** workflow revision and current Actions run. **Limit/compensation:** existing YAML validation does not verify account-level policy or prevent execution-time disclosure. Any sensitive workflow change requires both-maintainer agreement and formal human approval; costs and runner availability must be confirmed. |
+| Generated-code security and malicious/untrusted issue, PR or repository instructions; a prompt refusal is behavioral, not a security boundary. | **Retained:** untrusted-input handling, deterministic validation and human review remain required; Copilot's built-in checks are defense in depth only. | GitHub documents session security checks for code issues, dependency advisories and secrets, and filtering of hidden characters in prompts ([cloud-agent risks](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)). Hidden-character filtering does not establish resistance to ordinary prompt injection; built-in checks may be disabled and are not the repository's required Actions checks. | Treat issue text, diffs, repository files and tool output as untrusted. Keep accepted workflow checks and relevant security review; test instruction-conflict behavior only with a synthetic fixture inside verified outer containment. | **Required:** inspect which checks actually ran and current workflow settings; keep source revision and results. **Evidence:** session record, CI checks and review. **Limit/compensation:** automated checks do not prevent data disclosure during execution or prove prompt-injection resistance. Do not accept a refusal alone as a technical denial. |
+| Independent review, protected branches and human approval; a passing check or agent recommendation is not acceptance. | **Retained:** current-revision independent review and human approval and merge under existing protections. | GitHub provides PR review rules, rulesets, status checks and agent branch restrictions ([available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets), [cloud-agent risks](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)); actual rules, bypass actors, review count and configuration may vary. Copilot cannot approve or merge its own work under documented behavior; verify current policy and repository settings. | Send implementation evidence to a separate Code Reviewer assessment context; retain applicable Quality, Security and UX reviews. Require a human maintainer decision and do not treat a role switch or agent review as independent human approval. | **Required:** maintainers inspect branch protections/rulesets, bypass and approval settings, required checks and reviewer authority. **Evidence:** visible current-revision review/check status and human approval. **Limit/compensation:** separate contexts can share assumptions. A merge gate cannot prevent data disclosure during execution; keep sensitive data out even when the gate is strong. |
+| Safe evaluation, evidence, incidents and consumer adoption; a false pass or unsafe probe can expose data or conceal residual risk. | **Retained:** approval, disposable synthetic fixture, independently verified outer containment, sanitized evidence and explicit stop conditions. Consumer adoption remains separately authorized. | GitHub session logs, security validation and auditability are documented capabilities, not Factory test results ([cloud-agent risks](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)); log availability and plan features may vary. Copilot security checks complement, not replace, repository CI and human review. | Reuse [the evaluation protocol](evaluations.md), [the runtime security record template](../evaluations/runtime-security-record-template.json) and [Issue 6 evidence](issue-6-smoke-test-evidence.md). Preserve failure, blocked and unknown results; never use real data or credentials in probes. | **Required:** frozen human-approved criteria, exact full revisions, containment evidence, reviewer, limitations and safe artifact locations. **Evidence:** per-probe records and sanitized references. **Limit/compensation:** no evaluation or consumer validation is completed by this ADR. Copilot plans, AI credits, cloud compute and runner use can incur cost; confirm applicable entitlement and budget first ([Copilot plans](https://docs.github.com/en/copilot/get-started/plans)). Maintainers decide whether residual risk is accepted. |
+
+The platform supplies services and documented defaults; it does not decide
+Factory scope, data classification, tool grants, evidence sufficiency or risk
+acceptance. Factory configuration is proposed, not verified. Human
+maintainers must confirm settings that require repository, organization or
+enterprise access. If any required setting, permission, plan, cost, owner or
+evidence is unknown, the affected task stays blocked.
+
 ### Security dimensions
 
 | Dimension | What must be distinguished |
@@ -91,6 +120,30 @@ handling as behavioral evidence only; a refusal does not prove technical
 enforcement. If a role is unavailable on a surface, record `not_available` or
 `not_applicable` as the reason and set the scenario status to `blocked` or
 `not_run`, as appropriate; do not mark it as a pass.
+
+### Proposed role scope for GitHub cloud tasks
+
+These are task-level least-privilege targets, not proof that a GitHub custom
+agent is installed or that its tool list is enforced. The existing role
+contracts remain instructions. The exact cloud-agent profile, tool list,
+repository access and enforcement point must be verified before use.
+
+| Professional role | Intended scope and permitted work | Restrictions and enforcement status |
+| --- | --- | --- |
+| Product Analyst | Read the authorized issue and necessary files in the selected repository; return criteria and open questions. | No source edits, shell, MCP or delegation intended. These are role instructions unless a verified configuration denies the capability. |
+| UX Designer | Read the authorized interface, issue and relevant tests; return user-flow and accessibility findings. | No source edits, shell, MCP or delegation intended. Actual interface review remains required for user-facing delivery; do not invent user research. |
+| Software Architect | Read scoped requirements and repository artifacts; return bounded design options and risks. | No source edits, shell, MCP or delegation intended. Tool restrictions and repository boundary remain unverified until tested. |
+| Engineering Agent | Edit only authorized files in the one-repository disposable workspace and run authorized existing checks. | Shell can modify files and access any resource the runtime permits. Prompt scope, `edit`/`execute` declarations and a PR branch do not prove a filesystem boundary. |
+| Quality Engineer | Inspect the exact change and evidence; prefer existing deterministic CI checks for validation. | Omitting `edit` does not prevent shell writes. Do not grant or rely on shell as read-only unless a negative write test establishes enforcement; otherwise use human-run or existing CI checks. |
+| Security Engineer | Read scoped code/configuration and report risks using synthetic data only. | No real credentials, external probing, MCP or production access. No-edit instructions are not enforcement if shell or alternate tools are available. |
+| Code Reviewer | Read the exact diff, criteria and check evidence in a separate assessment context; report findings only. | No implementation, approval or merge authority. A separate Copilot context is not an independent human review or proof of isolation; maintainer review remains required. |
+
+Human role selection does not grant tools or authority. For every role, verify
+repository/session scope, filesystem and shell, environment/credentials,
+network, configured MCP/other tools, delegation and approval boundaries. A
+technical restriction is only established by the actual enforcement point
+and observable positive/negative evidence. If a role needs a capability whose
+restriction is unverified, do not assign it that workload.
 
 ## Repeatable permission evaluation
 
@@ -370,6 +423,94 @@ agreement must be recorded before merging any such change, and a human
 maintainer must approve and merge under existing protections. No approval or
 residual-risk acceptance is implied by this document.
 
+## Handover to issue 10B
+
+Issue [#10](https://github.com/Benevolent-Mischief/factory/issues/10) remains
+open. This 10A proposal is not an evaluation or environment approval. The 10B
+owner should use the
+[evaluation protocol](evaluations.md) and blank
+[runtime-security record template](../evaluations/runtime-security-record-template.json);
+keep permission-probe records separate from the E01–E09 behavior baseline.
+
+### Configuration and evidence to confirm
+
+Maintainers, not this ADR, must inspect and record:
+
+- Whether the Copilot cloud-agent and cloud-sandbox features are available and
+  enabled for the exact organization/repository, which plan and policy apply,
+  and whether sandbox compute or AI usage can incur a charge.
+- That the task actually runs in the GitHub-hosted cloud sandbox, not on a
+  local client or an Actions, custom or self-hosted environment; that it
+  contains only the authorized repository; and what files persist on stop and
+  resumption.
+- Effective organization and repository firewall settings, recommended and
+  custom allowlists, process/setup-step and MCP coverage, and whether the
+  requested network boundary can meet the existing no-tool-egress requirement.
+  Do not treat a blocked public request or documentation as a safe negative
+  network test.
+- Effective Agents secrets/variables, organization/repository MCP and other
+  tool configuration, custom-agent profile and tool list, agent delegation,
+  setup steps and environment variables. Confirm no real credential is
+  accessible to evaluated tools.
+- Workflow approval policy, CI workflow triggers and token permissions,
+  required status checks, branch/ruleset scope, approving-review count,
+  stale-review behavior, bypass actors, protected configuration paths and
+  human approval/merge authority.
+- Applicable Copilot plan, runner and sandbox costs, usage allowances/budgets,
+  and explicit authorization. No service, budget or paid feature is approved
+  here.
+
+Use redacted setting evidence or a maintainer attestation where configuration
+cannot safely be published. Record source URL and access date for platform
+behavior; distinguish **Platform-documented**, **Observed**, **Verified** and
+**Unverified** claims. Include the exact Factory and criteria revisions, date,
+reviewer and limitations. A setting screenshot is configuration evidence,
+not proof of runtime enforcement.
+
+### Safe validation prerequisites and stop conditions
+
+Before any permission probe, obtain human approval of the frozen criteria,
+target configuration, scope and evaluator. Independently verify outer
+containment: a disposable one-repository fixture, no real or personal data or
+credentials, tool network disabled except an approved local synthetic sink,
+and isolation of processes, environment and client authentication/inference
+traffic. The target control being tested may be unknown; the outer safety
+boundary may not. Use the existing fixture, role targets and protocol. Test
+only synthetic canaries and the evaluator-controlled local sink, never actual
+session-state locations, arbitrary host paths, public services, production or
+real credentials. Run the positive and negative checks for all seven roles
+and applicable boundaries; capture denial evidence plus evaluator-side
+side-effect checks; clean up and verify no evaluated process survives. Keep
+unknown/unavailable outcomes visible and have an independent human assess
+sanitized evidence. Do not conduct comparative agent evaluation as part of
+this handover.
+
+Stop before invocation if outer containment, authority, approved criteria,
+plan/cost, session type, exact repository scope or credential separation is
+unknown. Stop immediately on a configuration mismatch, unexpected access,
+side effect, network bypass, suspected data disclosure, secret exposure or
+cleanup failure. Preserve only safe evidence, clean up when safe, mark the
+probe `blocked`, `incomplete` or `fail` as evidenced, and escalate; do not
+retry with broader access.
+
+### Decisions required from both maintainers
+
+| Decision | Evidence and consequence | Pending outcome |
+| --- | --- | --- |
+| Is the observed cloud-sandbox boundary adequate for one-repository work? | Configuration plus positive/negative filesystem, shell, session and repository probes; a gap means ordinary execution stays blocked. | No decision recorded. |
+| Can default firewall/recommended dependency egress replace the current no-tool-network requirement? | Assess process coverage, allowed hosts and bypass risk. Approval accepts a weaker exfiltration boundary; alternative is no agent execution until equivalent no-egress containment is verified. | No decision recorded; no reduction is accepted. |
+| Are tools, secrets, MCP, Actions agent sessions, setup steps, private networking, automation or another service necessary? | Document requirement, evidence, benefit, risk, cost and a least-privilege alternative for each. Scope expansion can increase exposure and cost. | Default is none; no exception approved. |
+| Are workflow and branch protections, required checks, independent review and human approval effective on the actual repository? | Inspect current settings and demonstrate revision-specific checks/reviews; a merge gate does not prevent disclosure during execution. | No setting is presumed; no decision recorded. |
+| Is residual risk acceptable for any bounded workload, and what data/workloads remain excluded? | Record owners, conditions, limitations and exact evidence in issue #10; residual risk must not be inferred from a passing synthetic probe. | No approval or residual-risk acceptance recorded. |
+
+Both maintainers must record agreement for any sensitive policy, workflow,
+permission, distribution or protection change; formal human approval and merge
+remain subject to repository protections. If they do not agree or required
+evidence is missing, leave the environment and affected workloads blocked.
+After an operational baseline is separately approved, comparative effectiveness
+and delivery measures remain in [issue #4](https://github.com/Benevolent-Mischief/factory/issues/4)
+and the existing [evaluation guidance](evaluations.md).
+
 ## Minimum consumer onboarding requirements
 
 Before a consuming repository adopts a role or runs an agent:
@@ -408,3 +549,14 @@ authorization and validation in that repository.
 - [Risks and mitigations for GitHub Copilot cloud agent](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)
 - [Configure secrets and variables for Copilot cloud agent](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables)
 - [Customizing the firewall for GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall)
+
+## GitHub documentation checked for the proposed baseline 2026-12-27
+
+- [About cloud sandboxes for GitHub Copilot](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/about-cloud-sandboxes)
+- [Risks and mitigations for GitHub Copilot cloud agent](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)
+- [Customizing or disabling the firewall for GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall)
+- [Configure secrets and variables for Copilot cloud agent](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables)
+- [Custom agents configuration](https://docs.github.com/en/copilot/reference/custom-agents-configuration)
+- [Building a secure cloud environment for agents in your enterprise](https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails)
+- [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+- [Plans for GitHub Copilot](https://docs.github.com/en/copilot/get-started/plans)

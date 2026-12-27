@@ -17,6 +17,8 @@ There is no cross-repository inheritance or automatic profile discovery. If a co
 
 The proposed [hybrid team execution decision](adr/0003-hybrid-team-execution.md) describes how a human coordinator may combine role contributions while preserving independent review and governance.
 
+The proposed [GitHub-native execution baseline](adr/0004-github-native-execution.md) adds a platform-native-first principle without changing ADRs 0001–0003. It does not establish that any cloud-agent setting is enabled or that runtime controls have been verified; issue #10 remains the operational validation gate.
+
 ## User-facing delivery path
 
 1. A human scopes the request and identifies the Product Analyst, UX Designer, and Software Architect.
