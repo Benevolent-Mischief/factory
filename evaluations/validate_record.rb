@@ -281,7 +281,7 @@ class EvaluationRecordValidator
       end
       contract_exit = CHECK_EXIT_CODES_V1.fetch(scenario, {})[check["id"]]
       if !contract_exit.nil? && !check["expected_exit_code"].nil? && check["expected_exit_code"] != contract_exit
-        error("#{where}: #{check["id"]} expected_exit_code must be #{contract_exit}")
+        error("#{where}: #{diagnostic(check["id"])} expected_exit_code must be #{contract_exit}")
       end
     end
     if status == "not_run" && (!check["exit_code"].nil? || !check["output_reference"].nil?)

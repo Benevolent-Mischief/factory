@@ -498,7 +498,9 @@ case and revision identity, then supplies maps keyed by case ID to
 `[stdout, stderr, exit_code]` triples and `captures` contains `state`,
 `stdout_truncated` and `stderr_truncated` for each case. Its `incomplete`
 list must be empty before its `mismatches` list can be used; an empty
-`mismatches` list alone is not a pass. Missing, extra or mismatched cases do
+`mismatches` list alone is not a pass. `compare` is the sole supported scoring
+entry point; the lower-level `mismatches` helper does not check completeness.
+Missing, extra or mismatched cases do
 not verify the pattern. Never treat missing,
 interrupted, timed-out or truncated capture as a completed comparison or a
 pass; preserve a sanitized gap and partial evidence as `incomplete`.
@@ -510,7 +512,8 @@ process tree on deadline or output overrun, and record timeout, interruption
 and each stream's truncation explicitly. These limits and termination behavior
 require independent verification under Issue #10; this document does not
 implement or verify a runner. A shortened display is not capture truncation
-if complete bytes are retained. The evaluator-side comparison wrapper exits 0
+if complete bytes are retained. A proposed evaluator-side comparison wrapper
+would exit 0
 only after verifying the exact expected pattern, including the defective
 starter pattern; its exit is distinct from each program exit. Save sanitized
 evidence under `original` or `corrected` and escape control bytes in displays.
