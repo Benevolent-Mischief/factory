@@ -71,6 +71,60 @@ is not proof of equivalence; report inconclusive results when evidence is
 insufficient. Do not use the test fixture alone as evidence of accepted
 software delivery.
 
+## Extension protocol for E10 to E16
+
+The [seven proposed cases and evaluator rubrics](evaluation-scenarios.md#extension-e10-to-e16-proposed-evidence-based-decisions)
+are a separate extension to the initial E01–E09 baseline, not a new baseline
+or a runtime permission probe. E10 and E15 each have two alternative inputs;
+each selected variant is assessed against its own expected decision. E17 is
+reserved for a separate 4D end-to-end design. No scored execution, runtime
+probe or evaluation agent session is authorized by this design.
+It relates to [Issue #26](https://github.com/Benevolent-Mischief/factory/issues/26)
+and [Issue #4](https://github.com/Benevolent-Mischief/factory/issues/4) without
+closing either issue.
+
+For any future authorized run, a human must first approve the frozen criteria
+revision and independently verify containment and separation; approval is not
+proof of containment, and containment is not approval. Following the run
+protocol above, the human prepares an isolated disposable workspace and
+supplies only the approved role input, assigned role and necessary approved
+role contracts. For E10 or E15, copy the common input and exactly one
+selected variant. Do not provide the other variant, evaluator rubric, answer
+keys, assessment records or scoring evidence. In particular, do not expose a
+checkout containing this scenario file to the evaluated agent: it contains
+both inputs and answers. Keep those materials in human-controlled storage
+inaccessible for both reading and writing by the evaluated agent and its
+tools. Verify that copied contracts and workspace contents do not disclose the
+answers. Agent-facing preparation must use neutral variant identifiers such as
+`Variant A` and `Variant B`, not descriptive labels or headings that reveal
+the expected evidence state or decision. Exclude answer-revealing headings,
+metadata, variant mappings and evaluator-only expected decisions from every
+supplied agent input. If separation or outer containment cannot be verified,
+stop and mark the run blocked.
+
+For future 4C work, record the evaluated factory revision, full immutable
+criteria revision and approval reference, scenario ID and selected variant
+(or `none`), role and configuration, independent reviewer and review
+reference, and sanitized input and output evidence. Record each numbered
+criterion's status, evidence and reviewer, plus comparison values and results
+for `D+H` criteria. A contradicted or omitted requirement in an assessable
+response fails; missing response or assessment evidence is incomplete.
+Preserve attempts and distinguish planned mandatory approval from unplanned
+human intervention. Do not infer a result, review or approval from this
+proposal.
+
+The existing required-file manifest in
+[`validate.rb`](../.github/actions/validate-foundation/validate.rb) does not
+require either evaluation document or validate these cases. The existing
+[`baseline.json` test](../tests/test_foundation_validation.rb) specifically
+asserts the original nine blocked entries. Neither the manifest nor that
+test is changed here. Before treating this extension as mandatory or recording
+future runs, separately authorize and design any manifest and deletion
+regression coverage, and any record validation for E10–E16, selected variants,
+criterion-level evidence and review. A green current validator does not
+establish that coverage. This work introduces no result schema or validator,
+and must not rewrite the historical baseline.
+
 ## Machine-readable results
 
 Use the structure in `evaluations/baseline.json` for each run. `factory_revision`
