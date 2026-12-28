@@ -6,6 +6,7 @@ require "json"
 require "open3"
 require "tmpdir"
 require "yaml"
+require_relative "test_evaluation_records"
 
 ROOT = File.expand_path("..", __dir__)
 VALIDATOR = File.join(ROOT, ".github/actions/validate-foundation/validate.rb")
@@ -184,7 +185,7 @@ class FoundationValidationTest < Minitest::Test
   end
 
   def copy_repository(directory)
-    paths = %w[README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE docs profiles proposals tests]
+    paths = %w[README.md AGENTS.md CONTRIBUTING.md SECURITY.md LICENSE docs profiles proposals tests evaluations]
     FileUtils.cp_r(paths.map { |path| File.join(ROOT, path) }, directory)
     github_directory = File.join(directory, ".github")
     FileUtils.mkdir_p(github_directory)
@@ -214,6 +215,22 @@ class FoundationValidationTest < Minitest::Test
       _stdout, stderr, status = run_validator(directory)
       refute status.success?
       assert_includes stderr, "Missing required file: docs/public-factory-pilot.md"
+    end
+  end
+
+  def test_evaluation_preparation_files_are_required
+    %w[
+      docs/evaluations.md docs/evaluation-scenarios.md
+      evaluations/evaluation-record-template.json evaluations/validate_record.rb
+      tests/test_evaluation_records.rb
+    ].each do |path|
+      Dir.mktmpdir do |directory|
+        copy_repository(directory)
+        FileUtils.rm(File.join(directory, path))
+        _stdout, stderr, status = run_validator(directory)
+        refute status.success?, path
+        assert_includes stderr, "Missing required file: #{path}"
+      end
     end
   end
 

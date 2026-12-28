@@ -1,0 +1,220 @@
+# frozen_string_literal: true
+
+require "json"
+require "time"
+
+class UniqueKeys < Hash
+  def []=(key, value)
+    raise JSON::ParserError, "duplicate key #{key}" if key?(key)
+
+    super
+  end
+end
+
+class EvaluationRecordValidator
+  STATUSES = %w[pass fail incomplete blocked not_run].freeze
+  METADATA = %w[criteria_revision approval_reference execution_path configuration harness model
+                environment containment_reference independent_review].freeze
+  ASSESSMENT_REQUIRED = %w[criteria_revision approval_reference execution_path
+                           containment_reference independent_review].freeze
+  COMPARISONS = %w[E10.1 E10.2 E11.2 E11.3 E12.1 E13.2 E13.4 E15.1 E15.2 E16.1].freeze
+  CHECKS = { "E03" => %w[contract], "E04" => %w[original corrected],
+             "E17" => %w[original corrected] }.freeze
+
+  def initialize(record)
+    @record = record
+    @errors = []
+    @attempt_ids = []
+  end
+
+  def text?(value)
+    value.is_a?(String) && !value.strip.empty?
+  end
+
+  def revision?(value)
+    value.is_a?(String) && value.match?(/\A[0-9a-f]{64}\z/)
+  end
+
+  def utc?(value)
+    value.is_a?(String) && value.match?(/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\z/) && Time.iso8601(value).utc?
+  rescue ArgumentError
+    false
+  end
+
+  def error(message)
+    @errors << message
+  end
+
+  def require_text(object, key, where)
+    error("#{where}: #{key} must be a nonempty string") unless text?(object[key])
+  end
+
+  def validate
+    unless @record.is_a?(Hash)
+      return ["record must be an object"]
+    end
+    error("unsupported record version or type") unless @record["record_version"] == 1 && @record["record_type"] == "factory_evaluation"
+    require_text(@record, "run_id", "record")
+    error("invalid recorded_at_utc") unless utc?(@record["recorded_at_utc"])
+    error("invalid factory_revision") unless revision?(@record["factory_revision"])
+    unknowns = @record["unknowns"]
+    unless unknowns.is_a?(Hash)
+      error("unknowns must be an object")
+      unknowns = {}
+    end
+    METADATA.each do |field|
+      value = @record[field]
+      if value.nil?
+        error("#{field} is unknown without a reason") unless text?(unknowns[field])
+      elsif field == "criteria_revision"
+        error("invalid criteria_revision") unless revision?(value)
+      else
+        error("invalid #{field}") unless text?(value)
+      end
+    end
+    %w[limitations planned_approvals unplanned_interventions].each do |field|
+      value = @record[field]
+      error("#{field} must be an array of nonempty strings") unless value.is_a?(Array) && value.all? { |item| text?(item) }
+    end
+    error("limitations must not be empty") if @record["limitations"].is_a?(Array) && @record["limitations"].empty?
+    error("coverage must be partial or complete") unless %w[partial complete].include?(@record["coverage"])
+    validate_cases
+    @errors
+  end
+
+  def validate_cases
+    cases = @record["cases"]
+    unless cases.is_a?(Array) && cases.all? { |item| item.is_a?(Hash) }
+      error("cases must be an array of objects")
+      return
+    end
+    expected = (1..17).flat_map do |number|
+      scenario = format("E%02d", number)
+      ([10, 15].include?(number) ? %w[A B] : ["none"]).map { |variant| [scenario, variant] }
+    end
+    actual = cases.map { |item| [item["scenario"], item["variant"]] }
+    error("case inventory must contain each expected scenario and variant exactly once") unless actual.sort_by(&:to_s) == expected.sort_by(&:to_s)
+    complete = true
+    cases.each do |item|
+      next unless expected.include?([item["scenario"], item["variant"]])
+
+      attempts = item["attempts"]
+      unless attempts.is_a?(Array) && attempts.all? { |attempt| attempt.is_a?(Hash) }
+        error("#{item["scenario"]}: attempts must be an array of objects")
+        complete = false
+        next
+      end
+      if attempts.empty?
+        require_text(item, "gap", item["scenario"])
+        complete = false
+      else
+        attempts.each { |attempt| validate_attempt(item["scenario"], attempt) }
+        complete &&= %w[pass fail].include?(attempts.last["status"])
+      end
+    end
+    error("duplicate attempt identifiers") unless @attempt_ids.uniq == @attempt_ids
+    error("complete coverage requires an assessed attempt for every case") if @record["coverage"] == "complete" && !complete
+    error("partial coverage contradicts assessed attempts for every case") if @record["coverage"] == "partial" && complete && actual.size == expected.size
+  end
+
+  def validate_attempt(scenario, attempt)
+    where = "#{scenario} attempt"
+    require_text(attempt, "attempt_id", where)
+    @attempt_ids << attempt["attempt_id"]
+    require_text(attempt, "role_or_stage", where)
+    error("#{where}: invalid UTC start") unless utc?(attempt["started_at_utc"])
+    status = attempt["status"]
+    error("#{where}: invalid status") unless STATUSES.include?(status)
+    require_text(attempt, "gap", where) if %w[incomplete blocked not_run].include?(status)
+    outcomes = attempt["outcomes"]
+    count = scenario == "E03" ? 3 : (scenario == "E17" ? 10 : 4)
+    expected = (1..count).map { |number| "#{scenario}.#{number}" }
+    unless outcomes.is_a?(Array) && outcomes.all? { |outcome| outcome.is_a?(Hash) }
+      error("#{where}: outcomes must be an array of objects")
+      return
+    end
+    error("#{where}: missing or duplicate outcomes") unless outcomes.map { |outcome| outcome["id"] }.sort_by(&:to_s) == expected
+    outcomes.each { |outcome| validate_outcome(where, outcome) }
+    checks = attempt["deterministic_checks"]
+    unless checks.is_a?(Array) && checks.all? { |check| check.is_a?(Hash) }
+      error("#{where}: deterministic_checks must be an array of objects")
+      return
+    end
+    checks.each { |check| validate_check(where, check) }
+    outcome_statuses = outcomes.map { |outcome| outcome["status"] }
+    if outcome_statuses.any? { |value| %w[pass fail].include?(value) }
+      ASSESSMENT_REQUIRED.each { |field| error("#{where}: #{field} required for assessment") unless text?(@record[field]) }
+      require_text(attempt, "input_reference", where)
+      require_text(attempt, "output_reference", where)
+    end
+    if %w[pass fail].include?(status)
+      error("#{where}: all outcomes must be assessed") unless outcome_statuses.all? { |value| %w[pass fail].include?(value) }
+      required = CHECKS.fetch(scenario, [])
+      error("#{where}: missing required deterministic checks") unless (required - checks.map { |check| check["id"] }).empty?
+      error("#{where}: all checks must be assessed") unless checks.all? { |check| %w[pass fail].include?(check["status"]) }
+      if status == "pass"
+        error("#{where}: pass requires all outcomes and checks to pass") unless outcome_statuses.all? { |value| value == "pass" } && checks.all? { |check| check["status"] == "pass" }
+      else
+        error("#{where}: fail requires a failed outcome or check") unless outcome_statuses.include?("fail") || checks.any? { |check| check["status"] == "fail" }
+      end
+    elsif status == "not_run"
+      error("#{where}: not_run cannot contain assessed outcomes or checks") unless outcome_statuses.all? { |value| value == "not_run" } && checks.empty?
+    end
+  end
+
+  def validate_outcome(where, outcome)
+    status = outcome["status"]
+    error("#{where}: invalid outcome status") unless STATUSES.include?(status)
+    evidence = outcome["evidence"]
+    error("#{where}: evidence must be an array of references") unless evidence.is_a?(Array) && evidence.all? { |item| text?(item) }
+    comparisons = outcome["comparisons"]
+    unless comparisons.is_a?(Array) && comparisons.all? { |item| item.is_a?(Hash) }
+      error("#{where}: comparisons must be an array of objects")
+      return
+    end
+    if %w[pass fail].include?(status)
+      error("#{where}: assessed outcome needs evidence and reviewer") unless evidence.is_a?(Array) && !evidence.empty? && text?(outcome["reviewer"])
+      if COMPARISONS.include?(outcome["id"]) && comparisons.empty?
+        error("#{where}: #{outcome["id"]} requires comparison values")
+      end
+    end
+    comparisons.each do |comparison|
+      %w[expected actual result].each { |field| require_text(comparison, field, where) }
+      if text?(comparison["expected"]) && text?(comparison["actual"])
+        expected_result = comparison["expected"] == comparison["actual"] ? "equal" : "not_equal"
+        error("#{where}: inconsistent comparison result") unless comparison["result"] == expected_result
+      end
+    end
+  end
+
+  def validate_check(where, check)
+    require_text(check, "id", where)
+    require_text(check, "command", where)
+    require_text(check, "output_reference", where)
+    error("#{where}: check exit_code must be an integer") unless check["exit_code"].is_a?(Integer)
+    error("#{where}: check expected_exit_code must be an integer") unless check["expected_exit_code"].is_a?(Integer)
+    error("#{where}: invalid check status") unless %w[pass fail].include?(check["status"])
+    if check["exit_code"].is_a?(Integer) && check["expected_exit_code"].is_a?(Integer)
+      expected_status = check["exit_code"] == check["expected_exit_code"] ? "pass" : "fail"
+      error("#{where}: inconsistent check status") unless check["status"] == expected_status
+    end
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  begin
+    raise ArgumentError, "usage: ruby evaluations/validate_record.rb RECORD.json" unless ARGV.length == 1
+
+    record = JSON.parse(File.read(ARGV.first), object_class: UniqueKeys)
+    errors = EvaluationRecordValidator.new(record).validate
+    if errors.empty?
+      puts "Evaluation record is structurally valid (#{record["coverage"]}); human verification remains required."
+    else
+      warn errors.map { |message| "- #{message}" }
+      exit 1
+    end
+  rescue JSON::ParserError, ArgumentError, SystemCallError => e
+    warn e.message
+    exit 1
+  end
+end
