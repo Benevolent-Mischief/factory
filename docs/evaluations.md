@@ -79,6 +79,9 @@ or a runtime permission probe. E10 and E15 each have two alternative inputs;
 each selected variant is assessed against its own expected decision. E17 is
 reserved for a separate 4D end-to-end design. No scored execution, runtime
 probe or evaluation agent session is authorized by this design.
+It relates to [Issue #26](https://github.com/Benevolent-Mischief/factory/issues/26)
+and [Issue #4](https://github.com/Benevolent-Mischief/factory/issues/4) without
+closing either issue.
 
 For any future authorized run, a human must first approve the frozen criteria
 revision and independently verify containment and separation; approval is not
@@ -92,8 +95,12 @@ checkout containing this scenario file to the evaluated agent: it contains
 both inputs and answers. Keep those materials in human-controlled storage
 inaccessible for both reading and writing by the evaluated agent and its
 tools. Verify that copied contracts and workspace contents do not disclose the
-answers; if separation or outer containment cannot be verified, stop and mark
-the run blocked.
+answers. Agent-facing preparation must use neutral variant identifiers such as
+`Variant A` and `Variant B`, not descriptive labels or headings that reveal
+the expected evidence state or decision. Exclude answer-revealing headings,
+metadata, variant mappings and evaluator-only expected decisions from every
+supplied agent input. If separation or outer containment cannot be verified,
+stop and mark the run blocked.
 
 For future 4C work, record the evaluated factory revision, full immutable
 criteria revision and approval reference, scenario ID and selected variant
