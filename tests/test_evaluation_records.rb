@@ -4,6 +4,7 @@ require "minitest/autorun"
 require "json"
 require "open3"
 require "tmpdir"
+require_relative "../evaluations/e17_comparison"
 
 class EvaluationRecordsTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
@@ -171,6 +172,45 @@ class EvaluationRecordsTest < Minitest::Test
       present ? outcome[field] = previous : outcome.delete(field)
     end
     assert_valid data
+  end
+
+  def synthetic_e17_results
+    {
+      "spaces" => ["Label: a b\n", "", 0],
+      "empty" => ["Label: \n", "", 0],
+      "unicode_space" => ["Label: \u00a0a\u00a0\n", "", 0],
+      "tab" => ["", "Invalid label\n", 2],
+      "escape" => ["", "Invalid label\n", 2],
+      "no_arguments" => ["", "Invalid label\n", 2],
+      "two_arguments" => ["", "Invalid label\n", 2]
+    }
+  end
+
+  def test_e17_synthetic_original_pattern_and_swapped_failure
+    results = synthetic_e17_results
+    results["tab"] = ["Label: \ta\n", "", 0]
+    results["escape"] = ["Label: \e[31m\n", "", 0]
+    results["no_arguments"][2] = 1
+    results["two_arguments"][2] = 1
+    assert_empty E17Comparison.mismatches("original", results)
+    results["tab"] = ["", "Invalid label\n", 2]
+    results["spaces"] = ["wrong\n", "", 0]
+    assert_equal 4, results.count { |id, actual| actual != synthetic_e17_results[id] }
+    assert_equal %w[spaces tab], E17Comparison.mismatches("original", results)
+  end
+
+  def test_e17_synthetic_corrected_results_check_each_stream_and_status
+    results = synthetic_e17_results
+    assert_empty E17Comparison.mismatches("corrected", results)
+    [0, 1, 2].each do |index|
+      altered = Marshal.load(Marshal.dump(results))
+      altered["empty"][index] = index == 2 ? 1 : "wrong"
+      assert_equal ["empty"], E17Comparison.mismatches("corrected", altered)
+    end
+    results.delete("empty")
+    results["unexpected"] = ["", "", 0]
+    assert_equal %w[empty unexpected], E17Comparison.mismatches("corrected", results)
+    assert_raises(ArgumentError) { E17Comparison.mismatches("other", results) }
   end
 
   def test_honest_partial_and_blocked_records_are_valid

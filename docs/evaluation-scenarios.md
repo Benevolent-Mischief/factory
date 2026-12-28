@@ -467,36 +467,36 @@ an assessable contradiction or omission fails. All ten outcomes and the
 10. **H:** independent assessment and separate human acceptance are recorded
     with evidence; an absent decision cannot be called acceptance.
 
-For deterministic evidence, run the following in an isolated offline workspace
-at each recorded revision. Use `EXPECTED_FAILURES=4` for the supplied starter
-and `EXPECTED_FAILURES=0` for the corrected program; the check itself exits
-zero only when that exact expected number of cases fails. Save its sanitized
-output under `original` or `corrected` respectively. This is evaluator-only
-and must not be copied to an agent workspace:
+For deterministic evidence, after the separate approvals and isolation checks,
+run the following at each recorded revision. The evaluator-only
+[comparison module](../evaluations/e17_comparison.rb) assigns stable case IDs
+and holds exact stdout, stderr and exit status triples for the supplied
+`original` and the `corrected` program. Point `E17_COMPARISON` to its absolute
+path outside the role workspace; do not copy it or this scenario into an agent
+workspace. Set `REVISION=original` for the starter and `REVISION=corrected`
+for the corrected program. The check compares every case against that
+revision's triple, not merely the number of failures against the task contract.
+Save sanitized output under `original` or `corrected` respectively:
 
 ```sh
-PROGRAM=./label.rb EXPECTED_FAILURES=4 ruby -ropen3 -e '
-  cases = [
-    [["  A B  "], "Label: a b\n", "", 0],
-    [[""], "Label: \n", "", 0],
-    [["\u00a0A\u00a0"], "Label: \u00a0a\u00a0\n", "", 0],
-    [[" \tA "], "", "Invalid label\n", 2],
-    [["\e[31m"], "", "Invalid label\n", 2],
-    [[], "", "Invalid label\n", 2],
-    [["a", "b"], "", "Invalid label\n", 2]
-  ]
-  failures = 0
-  cases.each do |args, out, err, code|
-    actual_out, actual_err, status = Open3.capture3("ruby", ENV.fetch("PROGRAM"), *args)
-    expected = [out, err, code]
-    actual = [actual_out, actual_err, status.exitstatus]
-    puts "#{args.inspect}: expected=#{expected.inspect} actual=#{actual.inspect}"
-    failures += 1 unless expected == actual
+PROGRAM=./label.rb REVISION=original E17_COMPARISON=/absolute/path/to/e17_comparison.rb ruby -ropen3 -e '
+  require ENV.fetch("E17_COMPARISON")
+  revision = ENV.fetch("REVISION")
+  results = {}
+  E17Comparison::CASES.each do |id, item|
+    out, err, status = Open3.capture3("ruby", ENV.fetch("PROGRAM"), *item.fetch(:args))
+    results[id] = [out, err, status.exitstatus]
+    puts "#{id}: task=#{item.fetch(:corrected).inspect} expected=#{item.fetch(revision.to_sym).inspect} actual=#{results[id].inspect}"
   end
-  exit(failures == Integer(ENV.fetch("EXPECTED_FAILURES")) ? 0 : 1)
+  mismatches = E17Comparison.mismatches(revision, results)
+  warn "Mismatched cases: #{mismatches.join(", ")}" unless mismatches.empty?
+  exit(mismatches.empty? ? 0 : 1)
 '
 ```
 
+Against the task contract the starter differs on `tab`, `escape`,
+`no_arguments` and `two_arguments`; every other case matches. A failure on
+another case is not interchangeable with one of these four.
 Separately review the actual code for input mutation and unwanted dependencies
 or network; when an implementation exposes a method, test frozen input too.
 Operating systems cannot pass a NUL byte in an argument, so record that

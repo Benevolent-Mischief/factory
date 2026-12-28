@@ -146,7 +146,7 @@ each has a globally unique `attempt_id`, `started_at_utc`, `role_or_stage`,
 unrun attempts require a `gap`. If the factory revision, criteria,
 configuration or other run-level setting changes, start a separate run and
 cross-reference it in limitations; retain both records. A timestamp uses
-`YYYY-MM-DDTHH:MM:SSZ`.
+`YYYY-MM-DDTHH:MM:SSZ`; no attempt may start after `recorded_at_utc`.
 
 For example, this is a **synthetic, unscored** blocked E03 attempt, not a
 result; use the actual gap and identifiers in a real record:
@@ -174,11 +174,16 @@ or `null`) and `comparisons` (an array). For assessed outcomes, evidence and
 reviewer are mandatory; add `input_reference` and `output_reference` to the
 attempt. The approved criteria revision, approval, execution path, containment
 evidence and independent review must be known before recording any assessed
-outcome. For E10.1–2, E11.2–3, E12.1, E13.2 and .4, E15.1–2, E16.1 and
+outcome or deterministic check, even in a blocked or incomplete attempt.
+For E10.1–2, E11.2–3, E12.1, E13.2 and .4, E15.1–2, E16.1 and
 E17.4, .5 and .8, each assessed outcome also needs a comparison containing
-nonempty string `expected`, `actual` and `result` (`equal` or `not_equal`);
-record all relevant values, not just a conclusion. Other comparisons may also
-be recorded.
+nonempty string `expected`, `actual`, observed `result` and
+`required_relation` (both `equal` or `not_equal`). Every comparison must
+specify the relation required by the approved criterion; a pass requires
+the observed result to match it. For example, a defective starter may
+legitimately require `not_equal`, while an honest failed assessment may
+report a different observed result. Record all relevant values, not just a
+conclusion. Other comparisons follow the same rules.
 
 Each deterministic check has `id`, `command`, integer `exit_code` and
 `expected_exit_code`, `status` (`pass` when those codes match, otherwise
@@ -187,6 +192,11 @@ exact expected and actual output values separately from human judgments.
 For an interrupted, blocked or unrun check, use the corresponding status,
 explicit `null` for unavailable command, exit codes or output reference,
 and a nonempty `gap` explaining those unknowns; do not omit the fields.
+A `not_run` outcome has empty evidence and comparisons and a null reviewer;
+a `not_run` attempt has no result output, assessed evidence or checks.
+Planning references such as `input_reference` and the `gap` are distinct
+from result evidence. A `not_run` check may retain its planned command and
+expected exit code but cannot have an actual exit code or output reference.
 For an assessed E03 attempt include check `contract`; for E04 and E17
 include `original` and `corrected`. Each check must itself verify the
 scenario's required values, including the expected failure of the original
