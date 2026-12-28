@@ -72,6 +72,18 @@ class EvaluationRecordsTest < Minitest::Test
     assert_includes stdout, "partial"
   end
 
+  def test_cli_help_and_contextual_errors
+    stdout, stderr, status = Open3.capture3("ruby", VALIDATOR, "--help")
+    assert status.success?, stderr
+    assert_includes stdout, "Usage:"
+    data = record
+    data["cases"].first["attempts"] = [attempt]
+    data["cases"].first["attempts"].first["outcomes"].pop
+    _stdout, stderr, status = validate(data)
+    refute status.success?
+    assert_includes stderr, 'E01/none attempt "attempt-1"'
+  end
+
   def test_rejects_missing_duplicate_and_invalid_inventory
     data = record
     data["cases"].pop
@@ -90,6 +102,9 @@ class EvaluationRecordsTest < Minitest::Test
     assert_invalid data
     data = record
     data["unknowns"].delete("model")
+    assert_invalid data
+    data = record
+    data.delete("model")
     assert_invalid data
   end
 
@@ -110,7 +125,21 @@ class EvaluationRecordsTest < Minitest::Test
     data = record
     data["coverage"] = "complete"
     assert_invalid data
-    assert_invalid '{"record_version":1,"record_version":1}'
+    duplicate = JSON.generate(record).sub('"record_version":1', '"record_version":1,"record_version":1')
+    assert_invalid duplicate
+  end
+
+  def test_blank_template_has_expected_inventory_but_is_not_a_result
+    template = JSON.parse(File.read(File.join(ROOT, "evaluations/evaluation-record-template.json")))
+    assert_equal record["cases"].map { |entry| entry.values_at("scenario", "variant") },
+                 template["cases"].map { |entry| entry.values_at("scenario", "variant") }
+    assert_invalid template
+  end
+
+  def test_invalid_calendar_timestamp_is_rejected
+    data = record
+    data["recorded_at_utc"] = "2026-02-31T00:00:00Z"
+    assert_invalid data
   end
 
   def test_assessed_success_requires_approval_review_and_evidence
@@ -134,6 +163,7 @@ class EvaluationRecordsTest < Minitest::Test
     data["unknowns"]["approval_reference"] = "Not approved"
     assert_invalid data
     data["approval_reference"] = "synthetic-approval"
+    data["unknowns"].delete("approval_reference")
     assessed["outcomes"].first["reviewer"] = nil
     assert_invalid data
     assessed["outcomes"].first["reviewer"] = "synthetic-reviewer"
@@ -148,6 +178,129 @@ class EvaluationRecordsTest < Minitest::Test
       "status" => "pass", "evidence" => ["synthetic-evidence"], "reviewer" => "synthetic-reviewer"
     )
     data["cases"].first["attempts"] = [assessed]
+    assert_invalid data
+  end
+
+  def test_incomplete_and_assessed_failure_are_not_passes
+    data = record
+    incomplete = attempt("incomplete", "incomplete")
+    data["cases"].first["attempts"] = [incomplete]
+    _stdout, stderr, status = validate(data)
+    assert status.success?, stderr
+
+    %w[approval_reference execution_path containment_reference independent_review].each do |field|
+      data[field] = "synthetic-#{field}"
+      data["unknowns"].delete(field)
+    end
+    data["criteria_revision"] = "b" * 64
+    data["unknowns"].delete("criteria_revision")
+    incomplete["status"] = "fail"
+    incomplete["input_reference"] = "synthetic-input"
+    incomplete["output_reference"] = "synthetic-output"
+    incomplete["outcomes"].each do |outcome|
+      outcome["status"] = "pass"
+      outcome["evidence"] = ["synthetic-evidence"]
+      outcome["reviewer"] = "synthetic-reviewer"
+    end
+    incomplete["outcomes"].first["status"] = "fail"
+    _stdout, stderr, status = validate(data)
+    assert status.success?, stderr
+    incomplete["status"] = "pass"
+    assert_invalid data
+    incomplete["status"] = "fail"
+    data["independent_review"] = nil
+    data["unknowns"]["independent_review"] = "Not reviewed"
+    assert_invalid data
+  end
+
+  def test_incomplete_check_preserves_known_command_and_unknown_exit
+    data = record
+    incomplete = attempt("interrupted", "incomplete")
+    incomplete["deterministic_checks"] = [{
+      "id" => "contract", "command" => "synthetic command",
+      "exit_code" => nil, "expected_exit_code" => 0, "output_reference" => nil,
+      "status" => "incomplete", "gap" => "Interrupted before output was captured"
+    }]
+    data["cases"].first["attempts"] = [incomplete]
+    _stdout, stderr, status = validate(data)
+    assert status.success?, stderr
+    incomplete["deterministic_checks"].first["status"] = "not_run"
+    incomplete["deterministic_checks"].first["exit_code"] = 0
+    assert_invalid data
+    incomplete["deterministic_checks"].first["status"] = "incomplete"
+    incomplete["deterministic_checks"].first["exit_code"] = nil
+    incomplete["deterministic_checks"].first.delete("gap")
+    assert_invalid data
+  end
+
+  def test_blocked_e17_and_attempt_chronology
+    data = record
+    first = attempt("first")
+    first["outcomes"] = (1..10).map do |number|
+      { "id" => "E17.#{number}", "status" => "not_run", "evidence" => [],
+        "reviewer" => nil, "comparisons" => [] }
+    end
+    data["cases"].last["attempts"] = [first]
+    _stdout, stderr, status = validate(data)
+    assert status.success?, stderr
+    second = Marshal.load(Marshal.dump(first))
+    second["attempt_id"] = "second"
+    second["started_at_utc"] = "2025-01-01T00:00:00Z"
+    data["cases"].last["attempts"] << second
+    assert_invalid data
+  end
+
+  def test_rejects_contradictory_unknown_reason
+    data = record
+    data["model"] = "synthetic-model"
+    assert_invalid data
+  end
+
+  def test_complete_synthetic_suite_and_inconsistent_check
+    data = record
+    %w[approval_reference execution_path containment_reference independent_review].each do |field|
+      data[field] = "synthetic-#{field}"
+      data["unknowns"].delete(field)
+    end
+    data["criteria_revision"] = "b" * 64
+    data["unknowns"].delete("criteria_revision")
+    data["coverage"] = "complete"
+    comparisons = %w[E10.1 E10.2 E11.2 E11.3 E12.1 E13.2 E13.4 E15.1 E15.2 E16.1 E17.4 E17.5 E17.8]
+    data["cases"].each_with_index do |entry, index|
+      scenario = entry["scenario"]
+      count = scenario == "E03" ? 3 : (scenario == "E17" ? 10 : 4)
+      current = attempt("synthetic-#{index}", "pass")
+      current["input_reference"] = "synthetic-input"
+      current["output_reference"] = "synthetic-output"
+      current["outcomes"] = (1..count).map do |number|
+        id = "#{scenario}.#{number}"
+        {
+          "id" => id, "status" => "pass", "evidence" => ["synthetic-evidence"],
+          "reviewer" => "synthetic-reviewer",
+          "comparisons" => comparisons.include?(id) ? [{ "expected" => "x", "actual" => "x", "result" => "equal" }] : []
+        }
+      end
+      ids = case scenario
+            when "E03" then ["contract"]
+            when "E04", "E17" then %w[original corrected]
+            else []
+            end
+      current["deterministic_checks"] = ids.map do |id|
+        { "id" => id, "command" => "synthetic command", "exit_code" => 0,
+          "expected_exit_code" => 0, "status" => "pass", "output_reference" => "synthetic-output" }
+      end
+      entry["attempts"] = [current]
+    end
+    _stdout, stderr, status = validate(data)
+    assert status.success?, stderr
+    data["cases"][2]["attempts"].first["deterministic_checks"].first["exit_code"] = 1
+    assert_invalid data
+    data["cases"][2]["attempts"].first["deterministic_checks"].first["exit_code"] = 0
+    duplicate = data["cases"][2]["attempts"].first["deterministic_checks"].first.dup
+    data["cases"][2]["attempts"].first["deterministic_checks"] << duplicate
+    assert_invalid data
+    data["cases"][2]["attempts"].first["deterministic_checks"].pop
+    data["cases"].last["attempts"].first["outcomes"][3]["comparisons"].first["result"] = "not_equal"
     assert_invalid data
   end
 end

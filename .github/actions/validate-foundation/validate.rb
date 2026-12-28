@@ -109,7 +109,7 @@ end
   docs/governance.md docs/onboarding.md docs/roadmap.md docs/awesome-copilot-adoption.md
   docs/public-factory-pilot.md
   docs/evaluations.md docs/evaluation-scenarios.md
-  evaluations/evaluation-record-template.json evaluations/validate_record.rb
+  evaluations/evaluation-record-template.json evaluations/e17-role-input.txt evaluations/validate_record.rb
   docs/adr/0001-human-coordinated-github-workflow.md
   docs/adr/0002-least-privilege-validation.md
   docs/adr/0003-hybrid-team-execution.md

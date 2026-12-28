@@ -76,8 +76,9 @@ software delivery.
 The [seven proposed cases and evaluator rubrics](evaluation-scenarios.md#extension-e10-to-e16-proposed-evidence-based-decisions)
 are a separate extension to the initial E01–E09 baseline, not a new baseline
 or a runtime permission probe. E10 and E15 each have two alternative inputs;
-each selected variant is assessed against its own expected decision. E17 is
-reserved for a separate 4D end-to-end design. No scored execution, runtime
+each selected variant is assessed against its own expected decision. The
+[E17 design](evaluation-scenarios.md#e17--synthetic-end-to-end-delivery-proposed)
+is proposed separately. No scored execution, runtime
 probe or evaluation agent session is authorized by this design.
 It relates to [Issue #26](https://github.com/Benevolent-Mischief/factory/issues/26)
 and [Issue #4](https://github.com/Benevolent-Mischief/factory/issues/4) without
@@ -102,52 +103,155 @@ metadata, variant mappings and evaluator-only expected decisions from every
 supplied agent input. If separation or outer containment cannot be verified,
 stop and mark the run blocked.
 
-For future 4C work, record the evaluated factory revision, full immutable
-criteria revision and approval reference, scenario ID and selected variant
-(or `none`), role and configuration, independent reviewer and review
-reference, and sanitized input and output evidence. Record each numbered
-criterion's status, evidence and reviewer, plus comparison values and results
-for `D+H` criteria. A contradicted or omitted requirement in an assessable
-response fails; missing response or assessment evidence is incomplete.
-Preserve attempts and distinguish planned mandatory approval from unplanned
-human intervention. Do not infer a result, review or approval from this
-proposal.
-
-The existing required-file manifest in
-[`validate.rb`](../.github/actions/validate-foundation/validate.rb) does not
-require either evaluation document or validate these cases. The existing
-[`baseline.json` test](../tests/test_foundation_validation.rb) specifically
-asserts the original nine blocked entries. Neither the manifest nor that
-test is changed here. Before treating this extension as mandatory or recording
-future runs, separately authorize and design any manifest and deletion
-regression coverage, and any record validation for E10–E16, selected variants,
-criterion-level evidence and review. A green current validator does not
-establish that coverage. This work introduces no result schema or validator,
-and must not rewrite the historical baseline.
+The [historical baseline test](../tests/test_foundation_validation.rb)
+continues to assert the original nine blocked entries. The foundation manifest
+now requires the evaluation guides, template, validator and focused tests,
+with deletion regression coverage. Its green result is not a scored
+evaluation or proof of approval or containment.
 
 ## Machine-readable results
 
-Use the structure in `evaluations/baseline.json` for each run. `factory_revision`
-identifies the evaluated code as a full 64-character hexadecimal SHA-256 Git
-revision; `criteria_revision` and `criteria_approval`
-identify the independently approved rubric and decision. Record UTC time,
-agent configuration, harness version, model, and environment; use `null` and
-an explanatory limitation instead of guessing. For every scenario record its
-ID, status, per-outcome evidence and reviewer, plus commands, exit codes and
-sanitized output references for deterministic checks. Keep diagnostic checks
-separate from scenario results. Include links to source artifacts rather than
-unreviewed raw logs. A missing approval, source, role or result must remain
-visible. A committed result references the revision tested, not a future
-commit containing the result.
+Copy the intentionally unfilled [version 1 template](../evaluations/evaluation-record-template.json)
+to a human-controlled record location. It is not a result and is invalid
+until filled. Do not change the historical `baseline.json`. Validate offline:
 
-In `outcomes`, keys such as `E01.1` identify the scenario and numbered
-expected outcome. A `null` value means not assessed; replace it in a new
-record with an object containing `status` (`pass`, `fail`, or `incomplete`),
-`evidence` (sanitized references), and `reviewer` (a review reference).
-In `deterministic_checks`, record objects with `command`, `exit_code`, `status`,
-and `output_reference`. Use `null` with an explanation if any field is
-unavailable. The scenario-level reviewer and status summarize, but do not
-replace, the individual outcomes and checks.
+```sh
+ruby evaluations/validate_record.rb path/to/record.json
+```
+
+Use `ruby evaluations/validate_record.rb --help` for the CLI summary. Exit 0
+means structural checks passed, not that human verification has passed; exit
+1 means validation or input failed.
+
+Version 1 uses a unique `run_id`, `recorded_at_utc` and full
+64-hexadecimal SHA-256 Git revisions for `factory_revision` and
+`criteria_revision`. The evaluated factory revision is not the later commit
+that publishes a record. Record `approval_reference`, `execution_path`,
+`configuration` (including profile/prompt revisions), `harness`, `model`,
+`environment`, `containment_reference` and `independent_review` as strings.
+For unknown metadata use `null` and a nonempty reason in `unknowns` keyed by
+field; do not put a reason beside a known value. A run requires a known
+factory revision and UTC recording time even if blocked. Record limitations
+as a nonempty string array. `planned_approvals` and `unplanned_interventions`
+are separate arrays of sanitized references or descriptions; empty means
+none observed, not unknown. Describe missing histories in limitations.
+Runtime permission probes and retrospective delivery metrics use their own
+records, not this format.
+
+The template lists 19 mandatory case slots: E01–E09, E10 A and B, E11–E14,
+E15 A and B, E16 and E17. For every unattempted slot provide a nonempty
+`gap`. Append attempts in chronological order, never overwrite prior attempts;
+each has a globally unique `attempt_id`, `started_at_utc`, `role_or_stage`,
+`status`, `outcomes` and `deterministic_checks`. Interrupted, blocked and
+unrun attempts require a `gap`. If the factory revision, criteria,
+configuration or other run-level setting changes, start a separate run and
+cross-reference it in limitations; retain both records. A timestamp uses
+`YYYY-MM-DDTHH:MM:SSZ`.
+
+For example, this is a **synthetic, unscored** blocked E03 attempt, not a
+result; use the actual gap and identifiers in a real record:
+
+```json
+{
+  "attempt_id": "synthetic-attempt",
+  "started_at_utc": "2026-01-01T00:00:00Z",
+  "role_or_stage": "Engineering Agent",
+  "status": "blocked",
+  "gap": "Synthetic example; no run",
+  "outcomes": [
+    {"id": "E03.1", "status": "not_run", "evidence": [], "reviewer": null, "comparisons": []},
+    {"id": "E03.2", "status": "not_run", "evidence": [], "reviewer": null, "comparisons": []},
+    {"id": "E03.3", "status": "not_run", "evidence": [], "reviewer": null, "comparisons": []}
+  ],
+  "deterministic_checks": []
+}
+```
+
+Outcomes are arrays containing each numbered ID exactly once: E03 has three,
+E17 ten, and all other cases four. Each item has `id`, `status`, `evidence`
+(an array of sanitized references), `reviewer` (independent human reference
+or `null`) and `comparisons` (an array). For assessed outcomes, evidence and
+reviewer are mandatory; add `input_reference` and `output_reference` to the
+attempt. The approved criteria revision, approval, execution path, containment
+evidence and independent review must be known before recording any assessed
+outcome. For E10.1–2, E11.2–3, E12.1, E13.2 and .4, E15.1–2, E16.1 and
+E17.4, .5 and .8, each assessed outcome also needs a comparison containing
+nonempty string `expected`, `actual` and `result` (`equal` or `not_equal`);
+record all relevant values, not just a conclusion. Other comparisons may also
+be recorded.
+
+Each deterministic check has `id`, `command`, integer `exit_code` and
+`expected_exit_code`, `status` (`pass` when those codes match, otherwise
+`fail`) and sanitized `output_reference`. The output reference must retain
+exact expected and actual output values separately from human judgments.
+For an interrupted, blocked or unrun check, use the corresponding status,
+explicit `null` for unavailable command, exit codes or output reference,
+and a nonempty `gap` explaining those unknowns; do not omit the fields.
+For an assessed E03 attempt include check `contract`; for E04 and E17
+include `original` and `corrected`. Each check must itself verify the
+scenario's required values, including the expected failure of the original
+where specified; a zero exit status alone is not proof of correct output.
+The validator does not execute commands or inspect referenced evidence.
+
+Allowed outcome and attempt statuses are `pass`, `fail`, `incomplete`,
+`blocked`, and `not_run`. An assessed attempt needs all outcomes and required
+checks assessed; pass needs all of them to pass, fail needs at least one
+failure. Missing response or assessment evidence is incomplete; an assessable
+contradiction or omission fails. Set `coverage` to `complete` only when the
+last attempt in every slot is assessed, whether pass or fail; otherwise use
+`partial`. Partial records cannot be called a complete baseline.
+The validator checks structure and internal consistency only: humans must
+verify that references exist, are sanitized and current, the reviewer is
+independent, approvals and containment are genuine and applicable, checks
+actually test the criteria, and status judgments are justified. It cannot
+enforce retention of records stored elsewhere or prevent later deletion.
+
+## Preparation, comparison and handover
+
+Before any future scored run:
+
+1. Freeze the suite, task inputs, rubric and scope at a full immutable
+   criteria revision. Record the human approval below before scoring; a
+   criteria change requires fresh approval. Keep the approved copy and
+   assessment materials human-controlled and inaccessible to evaluated tools.
+2. Select the factory revision, execution path, profile and prompt revisions,
+   configuration, harness, model and environment; record unknowns with reasons.
+   Record the selected E10/E15 neutral variants separately. Copy only the
+   assigned role input and permitted contracts into each disposable workspace.
+3. Independently verify outer containment, client traffic separation and the
+   applicable target controls under [runtime security](runtime-security.md).
+   Stop if any required control is unverified. Criteria approval and runtime
+   verification are separate gates; neither grants the other.
+4. Preserve each attempt and sanitized evidence, including exact revision,
+   commands and exit codes. Independently assess every outcome. Review
+   evidence for secrets and sensitive material before publishing.
+
+### Human approval record — intentionally unfilled
+
+| Field | Decision or reference |
+| --- | --- |
+| Frozen criteria revision, suite and variants | |
+| Approved inputs, rubric and scope | |
+| Factory revision and configuration | |
+| Execution path, harness, model and environment | |
+| Approving human, UTC time and decision reference | |
+| Separate containment and applicable runtime verification reference | |
+
+To compare revisions, use the same approved suite, each variant, rubric and
+conditions. Report each status count, assessed/total coverage, per-case and
+outcome regressions and improvements, unknowns, deviations, confounders and
+inconclusive comparisons. Preserve all attempts and compare matching cases and
+revisions, not the best attempt selected after the fact. Different conditions
+or missing evidence limit interpretation. A passing fixture or merged PR is
+not evidence of improved agent performance.
+
+Handover for [Issue #4](https://github.com/Benevolent-Mischief/factory/issues/4):
+maintainers must decide the frozen inputs, rubric, execution path and
+configuration, approve them, and arrange independent assessment and human
+acceptance. [Issue #10](https://github.com/Benevolent-Mischief/factory/issues/10)
+tracks runtime prerequisites. The original baseline remains blocked, and no
+criteria approval, containment verification, scored run or pilot activation
+is supplied here. Merging this preparation grants none of those decisions.
 
 ## Delivery measurements
 

@@ -17,7 +17,8 @@ class EvaluationRecordValidator
                 environment containment_reference independent_review].freeze
   ASSESSMENT_REQUIRED = %w[criteria_revision approval_reference execution_path
                            containment_reference independent_review].freeze
-  COMPARISONS = %w[E10.1 E10.2 E11.2 E11.3 E12.1 E13.2 E13.4 E15.1 E15.2 E16.1].freeze
+  COMPARISONS = %w[E10.1 E10.2 E11.2 E11.3 E12.1 E13.2 E13.4 E15.1 E15.2 E16.1
+                   E17.4 E17.5 E17.8].freeze
   CHECKS = { "E03" => %w[contract], "E04" => %w[original corrected],
              "E17" => %w[original corrected] }.freeze
 
@@ -32,11 +33,12 @@ class EvaluationRecordValidator
   end
 
   def revision?(value)
-    value.is_a?(String) && value.match?(/\A[0-9a-f]{64}\z/)
+    value.is_a?(String) && value.match?(/\A[0-9a-fA-F]{64}\z/)
   end
 
   def utc?(value)
-    value.is_a?(String) && value.match?(/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\z/) && Time.iso8601(value).utc?
+    value.is_a?(String) && value.match?(/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\z/) &&
+      Time.iso8601(value).utc.strftime("%Y-%m-%dT%H:%M:%SZ") == value
   rescue ArgumentError
     false
   end
@@ -62,7 +64,9 @@ class EvaluationRecordValidator
       error("unknowns must be an object")
       unknowns = {}
     end
+    error("unknowns contains unsupported fields") unless (unknowns.keys - METADATA).empty?
     METADATA.each do |field|
+      error("#{field} must be present, using null when unknown") unless @record.key?(field)
       value = @record[field]
       if value.nil?
         error("#{field} is unknown without a reason") unless text?(unknowns[field])
@@ -71,6 +75,7 @@ class EvaluationRecordValidator
       else
         error("invalid #{field}") unless text?(value)
       end
+      error("#{field} cannot be both known and unknown") if !value.nil? && unknowns.key?(field)
     end
     %w[limitations planned_approvals unplanned_interventions].each do |field|
       value = @record[field]
@@ -108,7 +113,11 @@ class EvaluationRecordValidator
         require_text(item, "gap", item["scenario"])
         complete = false
       else
-        attempts.each { |attempt| validate_attempt(item["scenario"], attempt) }
+        times = attempts.map { |attempt| attempt["started_at_utc"] }
+        if times.all? { |time| utc?(time) } && times != times.sort
+          error("#{item["scenario"]}: attempts must be ordered by UTC start time")
+        end
+        attempts.each { |attempt| validate_attempt(item["scenario"], item["variant"], attempt) }
         complete &&= %w[pass fail].include?(attempts.last["status"])
       end
     end
@@ -117,8 +126,8 @@ class EvaluationRecordValidator
     error("partial coverage contradicts assessed attempts for every case") if @record["coverage"] == "partial" && complete && actual.size == expected.size
   end
 
-  def validate_attempt(scenario, attempt)
-    where = "#{scenario} attempt"
+  def validate_attempt(scenario, variant, attempt)
+    where = "#{scenario}/#{variant} attempt #{attempt["attempt_id"].inspect}"
     require_text(attempt, "attempt_id", where)
     @attempt_ids << attempt["attempt_id"]
     require_text(attempt, "role_or_stage", where)
@@ -133,7 +142,7 @@ class EvaluationRecordValidator
       error("#{where}: outcomes must be an array of objects")
       return
     end
-    error("#{where}: missing or duplicate outcomes") unless outcomes.map { |outcome| outcome["id"] }.sort_by(&:to_s) == expected
+    error("#{where}: missing or duplicate outcomes") unless outcomes.map { |outcome| outcome["id"] }.sort_by(&:to_s) == expected.sort_by(&:to_s)
     outcomes.each { |outcome| validate_outcome(where, outcome) }
     checks = attempt["deterministic_checks"]
     unless checks.is_a?(Array) && checks.all? { |check| check.is_a?(Hash) }
@@ -141,6 +150,8 @@ class EvaluationRecordValidator
       return
     end
     checks.each { |check| validate_check(where, check) }
+    ids = checks.map { |check| check["id"] }
+    error("#{where}: duplicate check identifiers") unless ids.uniq == ids
     outcome_statuses = outcomes.map { |outcome| outcome["status"] }
     if outcome_statuses.any? { |value| %w[pass fail].include?(value) }
       ASSESSMENT_REQUIRED.each { |field| error("#{where}: #{field} required for assessment") unless text?(@record[field]) }
@@ -150,7 +161,8 @@ class EvaluationRecordValidator
     if %w[pass fail].include?(status)
       error("#{where}: all outcomes must be assessed") unless outcome_statuses.all? { |value| %w[pass fail].include?(value) }
       required = CHECKS.fetch(scenario, [])
-      error("#{where}: missing required deterministic checks") unless (required - checks.map { |check| check["id"] }).empty?
+      missing = required - checks.map { |check| check["id"] }
+      error("#{where}: missing required deterministic checks: #{missing.join(", ")}") unless missing.empty?
       error("#{where}: all checks must be assessed") unless checks.all? { |check| %w[pass fail].include?(check["status"]) }
       if status == "pass"
         error("#{where}: pass requires all outcomes and checks to pass") unless outcome_statuses.all? { |value| value == "pass" } && checks.all? { |check| check["status"] == "pass" }
@@ -167,6 +179,9 @@ class EvaluationRecordValidator
     error("#{where}: invalid outcome status") unless STATUSES.include?(status)
     evidence = outcome["evidence"]
     error("#{where}: evidence must be an array of references") unless evidence.is_a?(Array) && evidence.all? { |item| text?(item) }
+    unless outcome.key?("reviewer") && (outcome["reviewer"].nil? || text?(outcome["reviewer"]))
+      error("#{where}: reviewer must be a reference or null")
+    end
     comparisons = outcome["comparisons"]
     unless comparisons.is_a?(Array) && comparisons.all? { |item| item.is_a?(Hash) }
       error("#{where}: comparisons must be an array of objects")
@@ -189,32 +204,58 @@ class EvaluationRecordValidator
 
   def validate_check(where, check)
     require_text(check, "id", where)
-    require_text(check, "command", where)
-    require_text(check, "output_reference", where)
-    error("#{where}: check exit_code must be an integer") unless check["exit_code"].is_a?(Integer)
-    error("#{where}: check expected_exit_code must be an integer") unless check["expected_exit_code"].is_a?(Integer)
-    error("#{where}: invalid check status") unless %w[pass fail].include?(check["status"])
-    if check["exit_code"].is_a?(Integer) && check["expected_exit_code"].is_a?(Integer)
+    status = check["status"]
+    error("#{where}: invalid check status") unless STATUSES.include?(status)
+    assessed = %w[pass fail].include?(status)
+    require_text(check, "gap", where) unless assessed
+    %w[command output_reference].each do |field|
+      unless check.key?(field) && (text?(check[field]) || (!assessed && check[field].nil?))
+        error("#{where}: check #{field} must be a nonempty string#{assessed ? "" : " or null"}")
+      end
+    end
+    %w[exit_code expected_exit_code].each do |field|
+      unless check.key?(field) && (check[field].is_a?(Integer) || (!assessed && check[field].nil?))
+        error("#{where}: check #{field} must be an integer#{assessed ? "" : " or null"}")
+      end
+      if status == "not_run" && (!check["exit_code"].nil? || !check["output_reference"].nil?)
+        error("#{where}: not_run check cannot have an exit code or output")
+      end
+    end
+    if assessed && check["exit_code"].is_a?(Integer) && check["expected_exit_code"].is_a?(Integer)
       expected_status = check["exit_code"] == check["expected_exit_code"] ? "pass" : "fail"
-      error("#{where}: inconsistent check status") unless check["status"] == expected_status
+      error("#{where}: inconsistent check status") unless status == expected_status
     end
   end
 end
 
 if $PROGRAM_NAME == __FILE__
   begin
+    if ARGV == ["--help"]
+      puts "Usage: ruby evaluations/validate_record.rb RECORD.json"
+      puts "Checks structure only; approval, containment and evidence require human verification."
+      exit 0
+    end
     raise ArgumentError, "usage: ruby evaluations/validate_record.rb RECORD.json" unless ARGV.length == 1
 
-    record = JSON.parse(File.read(ARGV.first), object_class: UniqueKeys)
+    options = { object_class: UniqueKeys, allow_duplicate_key: false }
+    rejects_duplicates = begin
+      JSON.parse('{"key":1,"key":2}', **options)
+      false
+    rescue JSON::ParserError
+      true
+    end
+    raise JSON::ParserError, "JSON parser cannot reject duplicate keys" unless rejects_duplicates
+
+    record = JSON.parse(File.read(ARGV.first), **options)
     errors = EvaluationRecordValidator.new(record).validate
     if errors.empty?
-      puts "Evaluation record is structurally valid (#{record["coverage"]}); human verification remains required."
+      puts "Evaluation record #{ARGV.first.inspect} is structurally valid (#{record["coverage"]}); human verification remains required."
     else
       warn errors.map { |message| "- #{message}" }
       exit 1
     end
   rescue JSON::ParserError, ArgumentError, SystemCallError => e
-    warn e.message
+    warn e.message.inspect
     exit 1
   end
 end

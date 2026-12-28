@@ -221,7 +221,7 @@ class FoundationValidationTest < Minitest::Test
   def test_evaluation_preparation_files_are_required
     %w[
       docs/evaluations.md docs/evaluation-scenarios.md
-      evaluations/evaluation-record-template.json evaluations/validate_record.rb
+      evaluations/evaluation-record-template.json evaluations/e17-role-input.txt evaluations/validate_record.rb
       tests/test_evaluation_records.rb
     ].each do |path|
       Dir.mktmpdir do |directory|
