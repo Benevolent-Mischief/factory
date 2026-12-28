@@ -10,13 +10,17 @@ and [Michelle](https://github.com/Benevolent-Mischief/factory/issues/18#issuecom
 Those replies agree on scope; they do not declare this final review complete,
 authorize pilot activation, probes, scoring, policy exceptions, or spending.
 
-The security and evaluation evidence reviewed for this scope identifies
-Factory main at
+The [runtime-security evidence report](issue-18-runtime-security-evidence.md)
+assessed Factory revision
+[`626d4646c5e54761c75bcce0bf5f3874bba7a51db9daf9a30596d92dd1d21cbe`](https://github.com/Benevolent-Mischief/factory/commit/626d4646c5e54761c75bcce0bf5f3874bba7a51db9daf9a30596d92dd1d21cbe)
+on 27 December 2026 UTC. The 28 December 2026 UTC [ADR 0006](adr/0006-github-native-evaluation.md)
+assessment and frozen Issue #4 criteria identify revision
 [`31480bba782c63b958e6224a60cb7dc1e2c5e2b5b5ce4e81440e2498da6b3311`](https://github.com/Benevolent-Mischief/factory/commit/31480bba782c63b958e6224a60cb7dc1e2c5e2b5b5ce4e81440e2498da6b3311).
-This is the evidence revision recorded in [ADR 0006](adr/0006-github-native-evaluation.md),
-not a claim that settings remain current or that this documentation PR was
-reviewed at that revision. ADR 0006 remains **Proposed**; its status and
-historical decisions are unchanged.
+The main revision used as the base for this readiness review is
+[`d0b3836c3c77786a18ce2c00991bb9b8f1f94f3e9712d0452741ac6d6c93d975`](https://github.com/Benevolent-Mischief/factory/commit/d0b3836c3c77786a18ce2c00991bb9b8f1f94f3e9712d0452741ac6d6c93d975).
+These revisions do not establish that settings were verified at each revision
+or remain current. ADR 0006 remains **Proposed**; its status and historical
+decisions are unchanged.
 
 ## How to use the framework today
 
@@ -77,14 +81,12 @@ permissions, or spending authority.
 
 ## Evidence limits and deferred controls
 
-The 28 December read-only evidence and limitations are recorded in the
-[Issue #18 scope decision](https://github.com/Benevolent-Mischief/factory/issues/18#issuecomment-8151334199)
-and the [runtime-security evidence report](issue-18-runtime-security-evidence.md).
-The scope decision reports public-main protections including required
-validation, one approval, stale-approval dismissal, and resolved conversations.
-These are observed configuration, not proof of enforcement for every context.
-The report distinguishes public from private protections; GitHub Free does
-not provide equivalent private rulesets. CI declarations and historical jobs
+The [Issue #18 scope record](https://github.com/Benevolent-Mischief/factory/issues/18#issuecomment-8151334199)
+reports 28 December 2026 UTC read-only observations, including public-main
+protections requiring validation, one approval, stale-approval dismissal, and
+resolved conversations. These are observed configuration, not proof of
+enforcement for every context. The same record notes that GitHub Free does not
+provide equivalent private rulesets. CI declarations and historical jobs
 do not establish agent containment.
 
 The repository firewall and recommended allowlist were observed enabled, but
