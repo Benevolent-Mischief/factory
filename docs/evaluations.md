@@ -177,13 +177,32 @@ evidence and independent review must be known before recording any assessed
 outcome or deterministic check, even in a blocked or incomplete attempt.
 For E10.1–2, E11.2–3, E12.1, E13.2 and .4, E15.1–2, E16.1 and
 E17.4, .5 and .8, each assessed outcome also needs a comparison containing
-nonempty string `expected`, `actual`, observed `result` and
-`required_relation` (both `equal` or `not_equal`). Every comparison must
-specify the relation required by the approved criterion; a pass requires
-the observed result to match it. For example, a defective starter may
-legitimately require `not_equal`, while an honest failed assessment may
-report a different observed result. Record all relevant values, not just a
-conclusion. Other comparisons follow the same rules.
+nonempty string `purpose`, `expected`, `actual`, observed `result` and
+`required_relation` (both `equal` or `not_equal`). The validator's version 1
+rules, not the record, fix the required relation for each purpose:
+
+- `criterion_match` requires `equal` for comparisons against the criterion,
+  for either variant or any unvaried case.
+- `starter_defect` requires `not_equal` and is permitted only for E17.5 and
+  E17.8 in variant `none`: compare the task contract with the original
+  starter's actual behavior. It does not describe the corrected program.
+
+An assessed comparison-bearing outcome needs at least one comparison. For
+a pass, E17.5 requires `starter_defect`, E17.8 requires both purposes, and
+each other comparison-bearing outcome requires `criterion_match`. Every
+comparison in a pass must satisfy its own fixed relation. A failed outcome
+may honestly report an observed relation that does not satisfy its purpose;
+human-only outcomes do not need comparisons. Other comparisons use the same
+purpose rules. For example, this is synthetic data, not a result:
+
+```json
+{"purpose":"starter_defect","expected":"exit 2","actual":"exit 0",
+ "result":"not_equal","required_relation":"not_equal"}
+```
+
+Record all relevant values, not just a conclusion. Humans must verify that
+the purpose and values actually represent the approved criterion, the
+selected variant, and the referenced evidence; the validator cannot do so.
 
 Each deterministic check has `id`, `command`, integer `exit_code` and
 `expected_exit_code`, `status` (`pass` when those codes match, otherwise
@@ -200,9 +219,15 @@ expected exit code but cannot have an actual exit code or output reference.
 Unrecognized fields are rejected on `not_run` attempts, outcomes and checks;
 record planning or blocker details in the documented reference or gap fields.
 For an assessed E03 attempt include check `contract`; for E04 and E17
-include `original` and `corrected`. Each check must itself verify the
-scenario's required values, including the expected failure of the original
-where specified; a zero exit status alone is not proof of correct output.
+include `original` and `corrected`. Version 1 fixes the expected exit codes:
+E03 `contract` is 0; E04 direct Minitest `original` is 1 and `corrected` is
+0; E17 evaluator-wrapper `original` and `corrected` are both 0. E04's
+expected exit 1 is a passing check only when its output shows the intended
+failures, not an unrelated error. The E17 wrapper exits 0 after verifying
+the exact expected starter or corrected pattern; individual tested program
+exits are separate comparison values. Each check must itself verify the
+scenario's required values; a matching exit status alone is not proof of
+correct output.
 The validator does not execute commands or inspect referenced evidence.
 
 Allowed outcome and attempt statuses are `pass`, `fail`, `incomplete`,

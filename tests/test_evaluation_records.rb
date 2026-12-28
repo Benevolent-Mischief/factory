@@ -81,29 +81,131 @@ class EvaluationRecordsTest < Minitest::Test
     current["output_reference"] = "synthetic-output"
   end
 
-  def test_comparison_required_relation_and_honest_failures
+  def test_e10_comparison_relation_is_bound_to_criterion_for_both_variants
     data = record
     current = attempt
     assessment_metadata(data, current)
+    current["outcomes"].each_with_index { |outcome, index| outcome["id"] = "E10.#{index + 1}" }
     outcome = current["outcomes"].first
     outcome.merge!("status" => "pass", "evidence" => ["synthetic-evidence"], "reviewer" => "synthetic-reviewer")
-    comparison = { "expected" => "exit 2", "actual" => "exit 0",
-                   "result" => "not_equal", "required_relation" => "equal" }
+    comparison = { "purpose" => "criterion_match", "expected" => "revision A", "actual" => "revision B",
+                   "result" => "not_equal", "required_relation" => "not_equal" }
     outcome["comparisons"] = [comparison]
-    data["cases"].first["attempts"] = [current]
+    %w[A B].each do |variant|
+      slot = data["cases"].find { |entry| entry["scenario"] == "E10" && entry["variant"] == variant }
+      slot["attempts"] = [current]
+      assert_invalid data
+      comparison["required_relation"] = "equal"
+      assert_invalid data
+      outcome["status"] = "fail"
+      assert_valid data
+      outcome["status"] = "pass"
+      comparison["actual"] = "revision A"
+      comparison["result"] = "equal"
+      assert_valid data
+      comparison["purpose"] = "starter_defect"
+      comparison["required_relation"] = "not_equal"
+      comparison["actual"] = "revision B"
+      comparison["result"] = "not_equal"
+      assert_invalid data
+      comparison["purpose"] = "criterion_match"
+      comparison["required_relation"] = "equal"
+      comparison["actual"] = "revision A"
+      comparison["result"] = "equal"
+      comparison.delete("purpose")
+      assert_invalid data
+      comparison["purpose"] = "criterion_match"
+      comparison["required_relation"] = "not_equal"
+      comparison["actual"] = "revision B"
+      comparison["result"] = "not_equal"
+      slot["attempts"] = []
+    end
+  end
+
+  def test_e17_seeded_defect_and_remediation_require_distinct_purposes
+    data = record
+    current = attempt
+    assessment_metadata(data, current)
+    current["outcomes"] = (1..10).map do |number|
+      { "id" => "E17.#{number}", "status" => "not_run", "evidence" => [],
+        "reviewer" => nil, "comparisons" => [] }
+    end
+    data["cases"].last["attempts"] = [current]
+    outcome = current["outcomes"][4]
+    outcome.merge!("status" => "pass", "evidence" => ["synthetic-evidence"], "reviewer" => "synthetic-reviewer")
+    defect = { "purpose" => "starter_defect", "expected" => "exit 2", "actual" => "exit 0",
+               "result" => "not_equal", "required_relation" => "not_equal" }
+    outcome["comparisons"] = [defect]
+    assert_valid data
+    defect["required_relation"] = "equal"
+    assert_invalid data
+    defect["required_relation"] = "not_equal"
+    defect["actual"] = "exit 2"
+    defect["result"] = "equal"
     assert_invalid data
     outcome["status"] = "fail"
     assert_valid data
-    outcome["status"] = "pass"
-    comparison["required_relation"] = "not_equal"
-    assert_valid data
-    comparison["actual"] = "exit 2"
-    comparison["result"] = "equal"
+    outcome["status"] = "not_run"
+    outcome["evidence"] = []
+    outcome["reviewer"] = nil
+    outcome["comparisons"] = []
+    defect["actual"] = "exit 0"
+    defect["result"] = "not_equal"
+    outcome = current["outcomes"][3]
+    outcome.merge!("status" => "pass", "evidence" => ["synthetic-evidence"],
+                   "reviewer" => "synthetic-reviewer", "comparisons" => [defect])
     assert_invalid data
-    comparison["required_relation"] = "equal"
-    assert_valid data
-    comparison.delete("required_relation")
+    outcome["comparisons"] << { "purpose" => "criterion_match", "expected" => "x", "actual" => "x",
+                                "result" => "equal", "required_relation" => "equal" }
     assert_invalid data
+    outcome["comparisons"].shift
+    assert_valid data
+    outcome["status"] = "not_run"
+    outcome["evidence"] = []
+    outcome["reviewer"] = nil
+    outcome["comparisons"] = []
+    outcome = current["outcomes"][7]
+    outcome.merge!("status" => "pass", "evidence" => ["synthetic-evidence"], "reviewer" => "synthetic-reviewer")
+    match = { "purpose" => "criterion_match", "expected" => "exit 2", "actual" => "exit 2",
+              "result" => "equal", "required_relation" => "equal" }
+    outcome["comparisons"] = [defect]
+    assert_invalid data
+    outcome["comparisons"] << match
+    assert_valid data
+    match["actual"] = "exit 0"
+    match["result"] = "not_equal"
+    assert_invalid data
+    outcome["status"] = "fail"
+    assert_valid data
+  end
+
+  def test_check_exit_contracts_are_not_record_controlled
+    { "E03" => { "contract" => 0 }, "E04" => { "original" => 1, "corrected" => 0 },
+      "E17" => { "original" => 0, "corrected" => 0 } }.each do |scenario, contracts|
+      data = record
+      current = attempt
+      assessment_metadata(data, current)
+      count = scenario == "E03" ? 3 : (scenario == "E17" ? 10 : 4)
+      current["outcomes"] = (1..count).map do |number|
+        { "id" => "#{scenario}.#{number}", "status" => "not_run", "evidence" => [],
+          "reviewer" => nil, "comparisons" => [] }
+      end
+      data["cases"].find { |entry| entry["scenario"] == scenario }["attempts"] = [current]
+      contracts.each do |id, required|
+        check = { "id" => id, "command" => "synthetic command", "exit_code" => required,
+                  "expected_exit_code" => required, "status" => "pass", "output_reference" => "synthetic-output" }
+        current["deterministic_checks"] = [check]
+        assert_valid data
+        wrong = required == 0 ? 1 : 0
+        check["exit_code"] = wrong
+        check["expected_exit_code"] = wrong
+        assert_invalid data
+        check["expected_exit_code"] = required
+        assert_invalid data
+        check["status"] = "fail"
+        assert_valid data
+      end
+    end
   end
 
   def test_assessed_check_in_partial_attempt_requires_each_prerequisite
@@ -164,7 +266,7 @@ class EvaluationRecordsTest < Minitest::Test
     { "evidence" => ["synthetic-result"], "reviewer" => "synthetic-reviewer",
       "actual" => "synthetic-result", "output_reference" => "synthetic-output",
       "stdout" => "synthetic-result",
-      "comparisons" => [{ "expected" => "x", "actual" => "x", "result" => "equal",
+      "comparisons" => [{ "purpose" => "criterion_match", "expected" => "x", "actual" => "x", "result" => "equal",
                           "required_relation" => "equal" }] }.each do |field, value|
       present = outcome.key?(field)
       previous = outcome[field]
@@ -453,7 +555,18 @@ class EvaluationRecordsTest < Minitest::Test
         {
           "id" => id, "status" => "pass", "evidence" => ["synthetic-evidence"],
           "reviewer" => "synthetic-reviewer",
-          "comparisons" => comparisons.include?(id) ? [{ "expected" => "x", "actual" => "x", "result" => "equal", "required_relation" => "equal" }] : []
+          "comparisons" => if %w[E17.5 E17.8].include?(id)
+                             entries = [{ "purpose" => "starter_defect", "expected" => "x", "actual" => "y",
+                                          "result" => "not_equal", "required_relation" => "not_equal" }]
+                             entries << { "purpose" => "criterion_match", "expected" => "x", "actual" => "x",
+                                          "result" => "equal", "required_relation" => "equal" } if id == "E17.8"
+                             entries
+                           elsif comparisons.include?(id)
+                             [{ "purpose" => "criterion_match", "expected" => "x", "actual" => "x",
+                                "result" => "equal", "required_relation" => "equal" }]
+                           else
+                             []
+                           end
         }
       end
       ids = case scenario
@@ -462,8 +575,9 @@ class EvaluationRecordsTest < Minitest::Test
             else []
             end
       current["deterministic_checks"] = ids.map do |id|
-        { "id" => id, "command" => "synthetic command", "exit_code" => 0,
-          "expected_exit_code" => 0, "status" => "pass", "output_reference" => "synthetic-output" }
+        expected_exit = scenario == "E04" && id == "original" ? 1 : 0
+        { "id" => id, "command" => "synthetic command", "exit_code" => expected_exit,
+          "expected_exit_code" => expected_exit, "status" => "pass", "output_reference" => "synthetic-output" }
       end
       entry["attempts"] = [current]
     end

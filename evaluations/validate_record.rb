@@ -21,6 +21,12 @@ class EvaluationRecordValidator
                    E17.4 E17.5 E17.8].freeze
   CHECKS = { "E03" => %w[contract], "E04" => %w[original corrected],
              "E17" => %w[original corrected] }.freeze
+  CHECK_EXIT_CODES_V1 = {
+    "E03" => { "contract" => 0 },
+    "E04" => { "original" => 1, "corrected" => 0 },
+    "E17" => { "original" => 0, "corrected" => 0 }
+  }.freeze
+  STARTER_DEFECT_V1 = [["E17", "none", "E17.5"], ["E17", "none", "E17.8"]].freeze
 
   def initialize(record)
     @record = record
@@ -147,13 +153,13 @@ class EvaluationRecordValidator
       return
     end
     error("#{where}: missing or duplicate outcomes") unless outcomes.map { |outcome| outcome["id"] }.sort_by(&:to_s) == expected.sort_by(&:to_s)
-    outcomes.each { |outcome| validate_outcome(where, outcome) }
+    outcomes.each { |outcome| validate_outcome(where, scenario, variant, outcome) }
     checks = attempt["deterministic_checks"]
     unless checks.is_a?(Array) && checks.all? { |check| check.is_a?(Hash) }
       error("#{where}: deterministic_checks must be an array of objects")
       return
     end
-    checks.each { |check| validate_check(where, check) }
+    checks.each { |check| validate_check(where, scenario, check) }
     ids = checks.map { |check| check["id"] }
     error("#{where}: duplicate check identifiers") unless ids.uniq == ids
     outcome_statuses = outcomes.map { |outcome| outcome["status"] }
@@ -187,7 +193,7 @@ class EvaluationRecordValidator
     end
   end
 
-  def validate_outcome(where, outcome)
+  def validate_outcome(where, scenario, variant, outcome)
     status = outcome["status"]
     error("#{where}: invalid outcome status") unless STATUSES.include?(status)
     evidence = outcome["evidence"]
@@ -213,10 +219,26 @@ class EvaluationRecordValidator
         error("#{where}: #{outcome["id"]} requires comparison values")
       end
     end
+    starter_defect = STARTER_DEFECT_V1.include?([scenario, variant, outcome["id"]])
+    if status == "pass" && COMPARISONS.include?(outcome["id"])
+      required_purposes = case outcome["id"]
+                          when "E17.5" then %w[starter_defect]
+                          when "E17.8" then %w[criterion_match starter_defect]
+                          else %w[criterion_match]
+                          end
+      missing = required_purposes - comparisons.map { |comparison| comparison["purpose"] }
+      error("#{where}: #{outcome["id"]} missing comparison purposes: #{missing.join(", ")}") unless missing.empty?
+    end
     comparisons.each do |comparison|
-      %w[expected actual result required_relation].each { |field| require_text(comparison, field, where) }
-      unless %w[equal not_equal].include?(comparison["required_relation"])
-        error("#{where}: invalid required comparison relation")
+      %w[purpose expected actual result required_relation].each { |field| require_text(comparison, field, where) }
+      relation = case comparison["purpose"]
+                 when "criterion_match" then "equal"
+                 when "starter_defect" then "not_equal" if starter_defect
+                 end
+      if relation.nil?
+        error("#{where}: #{outcome["id"]} has unsupported comparison purpose #{comparison["purpose"].inspect}")
+      elsif comparison["required_relation"] != relation
+        error("#{where}: #{outcome["id"]} #{comparison["purpose"]} requires #{relation}")
       end
       if text?(comparison["expected"]) && text?(comparison["actual"])
         expected_result = comparison["expected"] == comparison["actual"] ? "equal" : "not_equal"
@@ -228,7 +250,7 @@ class EvaluationRecordValidator
     end
   end
 
-  def validate_check(where, check)
+  def validate_check(where, scenario, check)
     require_text(check, "id", where)
     status = check["status"]
     error("#{where}: invalid check status") unless STATUSES.include?(status)
@@ -242,6 +264,10 @@ class EvaluationRecordValidator
     %w[exit_code expected_exit_code].each do |field|
       unless check.key?(field) && (check[field].is_a?(Integer) || (!assessed && check[field].nil?))
         error("#{where}: check #{field} must be an integer#{assessed ? "" : " or null"}")
+      end
+      contract_exit = CHECK_EXIT_CODES_V1.fetch(scenario, {})[check["id"]]
+      if !contract_exit.nil? && !check["expected_exit_code"].nil? && check["expected_exit_code"] != contract_exit
+        error("#{where}: #{check["id"]} expected_exit_code must be #{contract_exit}")
       end
     end
     if status == "not_run" && (!check["exit_code"].nil? || !check["output_reference"].nil?)
