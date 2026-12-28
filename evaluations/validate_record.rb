@@ -53,6 +53,10 @@ class EvaluationRecordValidator
     @errors << message
   end
 
+  def diagnostic(value)
+    value.is_a?(String) ? value.dump : value.inspect.dump
+  end
+
   def require_text(object, key, where)
     error("#{where}: #{key} must be a nonempty string") unless text?(object[key])
   end
@@ -133,7 +137,7 @@ class EvaluationRecordValidator
   end
 
   def validate_attempt(scenario, variant, attempt)
-    where = "#{scenario}/#{variant} attempt #{attempt["attempt_id"].inspect}"
+    where = "#{scenario}/#{variant} attempt #{diagnostic(attempt["attempt_id"])}"
     require_text(attempt, "attempt_id", where)
     @attempt_ids << attempt["attempt_id"]
     require_text(attempt, "role_or_stage", where)
@@ -216,7 +220,7 @@ class EvaluationRecordValidator
     if %w[pass fail].include?(status)
       error("#{where}: assessed outcome needs evidence and reviewer") unless evidence.is_a?(Array) && !evidence.empty? && text?(outcome["reviewer"])
       if COMPARISONS.include?(outcome["id"]) && comparisons.empty?
-        error("#{where}: #{outcome["id"]} requires comparison values")
+        error("#{where}: #{diagnostic(outcome["id"])} requires comparison values")
       end
     end
     starter_defect = STARTER_DEFECT_V1.include?([scenario, variant, outcome["id"]])
@@ -227,7 +231,7 @@ class EvaluationRecordValidator
                           else %w[criterion_match]
                           end
       missing = required_purposes - comparisons.map { |comparison| comparison["purpose"] }
-      error("#{where}: #{outcome["id"]} missing comparison purposes: #{missing.join(", ")}") unless missing.empty?
+      error("#{where}: #{diagnostic(outcome["id"])} missing comparison purposes: #{missing.join(", ")}") unless missing.empty?
     end
     comparisons.each do |comparison|
       %w[purpose expected actual result required_relation].each { |field| require_text(comparison, field, where) }
@@ -236,9 +240,9 @@ class EvaluationRecordValidator
                  when "starter_defect" then "not_equal" if starter_defect
                  end
       if relation.nil?
-        error("#{where}: #{outcome["id"]} has unsupported comparison purpose #{comparison["purpose"].inspect}")
+        error("#{where}: #{diagnostic(outcome["id"])} has unsupported comparison purpose #{diagnostic(comparison["purpose"])}")
       elsif comparison["required_relation"] != relation
-        error("#{where}: #{outcome["id"]} #{comparison["purpose"]} requires #{relation}")
+        error("#{where}: #{diagnostic(outcome["id"])} #{diagnostic(comparison["purpose"])} requires #{relation}")
       end
       if text?(comparison["expected"]) && text?(comparison["actual"])
         expected_result = comparison["expected"] == comparison["actual"] ? "equal" : "not_equal"
@@ -255,6 +259,16 @@ class EvaluationRecordValidator
     status = check["status"]
     error("#{where}: invalid check status") unless STATUSES.include?(status)
     assessed = %w[pass fail].include?(status)
+    if scenario == "E17" && (assessed || status == "incomplete" || check.key?("execution_evidence"))
+      execution = check["execution_evidence"]
+      if !execution.is_a?(Hash) || (execution.keys - %w[state stdout_truncated stderr_truncated]).any? ||
+         !%w[complete timeout interrupted missing].include?(execution["state"]) ||
+         !%w[stdout_truncated stderr_truncated].all? { |key| execution.key?(key) && [true, false, nil].include?(execution[key]) }
+        error("#{where}: E17 check requires valid execution evidence")
+      elsif execution["state"] != "complete" || execution["stdout_truncated"] != false || execution["stderr_truncated"] != false
+        error("#{where}: unavailable or truncated E17 execution evidence requires an incomplete check") unless status == "incomplete"
+      end
+    end
     require_text(check, "gap", where) unless assessed
     %w[command output_reference].each do |field|
       unless check.key?(field) && (text?(check[field]) || (!assessed && check[field].nil?))
@@ -304,13 +318,13 @@ if $PROGRAM_NAME == __FILE__
     record = JSON.parse(File.read(ARGV.first), **options)
     errors = EvaluationRecordValidator.new(record).validate
     if errors.empty?
-      puts "Evaluation record #{ARGV.first.inspect} is structurally valid (#{record["coverage"]}); human verification remains required."
+      puts "Evaluation record #{ARGV.first.dump} is structurally valid (#{record["coverage"]}); human verification remains required."
     else
       warn errors.map { |message| "- #{message}" }
       exit 1
     end
   rescue JSON::ParserError, ArgumentError, SystemCallError => e
-    warn e.message.inspect
+    warn e.message.dump
     exit 1
   end
 end

@@ -232,6 +232,24 @@ scenario's required values; a matching exit status alone is not proof of
 correct output.
 The validator does not execute commands or inspect referenced evidence.
 
+For an assessed or `incomplete` E17 check, `execution_evidence` records the
+aggregate capture completeness separately from the check result:
+
+```json
+{"state":"complete","stdout_truncated":false,"stderr_truncated":false}
+```
+
+`state` is `complete`, `timeout`, `interrupted`, or `missing`. Both truncation
+fields are `true`, `false` or `null` (unknown); false means the corresponding
+capture is known complete, not merely that a display was shortened. Any
+non-complete state, true truncation or unknown truncation requires an
+`incomplete` check and a gap. An assessed check requires complete execution
+and both fields false. For an incomplete check retain partial sanitized
+evidence when available; unavailable values remain null. A check's status does
+not prove execution isolation or evidence authenticity. Humans must verify each
+case, including missing per-case results, and cannot use incomplete captures
+to support a pass. Existing blocked and not-run gap rules remain unchanged.
+
 Allowed outcome and attempt statuses are `pass`, `fail`, `incomplete`,
 `blocked`, and `not_run`. An assessed attempt needs all outcomes and required
 checks assessed; pass needs all of them to pass, fail needs at least one

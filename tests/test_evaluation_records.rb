@@ -81,6 +81,80 @@ class EvaluationRecordsTest < Minitest::Test
     current["output_reference"] = "synthetic-output"
   end
 
+  def complete_execution_evidence
+    { "state" => "complete", "stdout_truncated" => false, "stderr_truncated" => false }
+  end
+
+  def test_e17_execution_evidence_cannot_turn_gaps_into_assessed_checks
+    data = record
+    current = attempt("synthetic-e17", "incomplete")
+    current["outcomes"] = (1..10).map do |number|
+      { "id" => "E17.#{number}", "status" => "not_run", "evidence" => [],
+        "reviewer" => nil, "comparisons" => [] }
+    end
+    assessment_metadata(data, current)
+    check = { "id" => "corrected", "command" => "synthetic comparator", "exit_code" => 0,
+              "expected_exit_code" => 0, "status" => "pass", "output_reference" => "synthetic-output",
+              "execution_evidence" => complete_execution_evidence }
+    current["deterministic_checks"] = [check]
+    data["cases"].last["attempts"] = [current]
+    assert_valid data
+
+    evidence = check["execution_evidence"]
+    [
+      { "state" => "timeout", "stdout_truncated" => false, "stderr_truncated" => false },
+      { "state" => "interrupted", "stdout_truncated" => nil, "stderr_truncated" => nil },
+      { "state" => "missing", "stdout_truncated" => nil, "stderr_truncated" => nil },
+      { "state" => "complete", "stdout_truncated" => true, "stderr_truncated" => false },
+      { "state" => "complete", "stdout_truncated" => false, "stderr_truncated" => true },
+      { "state" => "complete", "stdout_truncated" => nil, "stderr_truncated" => false }
+    ].each do |gap|
+      check["execution_evidence"] = gap
+      assert_invalid data
+      check["status"] = "incomplete"
+      check["gap"] = "Synthetic unavailable capture"
+      assert_valid data
+      current["status"] = "pass"
+      assert_invalid data
+      current["status"] = "incomplete"
+      check["status"] = "pass"
+      check.delete("gap")
+    end
+    check.delete("execution_evidence")
+    assert_invalid data
+    check["execution_evidence"] = evidence.merge("stdout_truncated" => "false")
+    assert_invalid data
+    check["execution_evidence"] = evidence
+    check["status"] = "fail"
+    check["exit_code"] = 1
+    assert_valid data
+  end
+
+  def test_untrusted_outcome_identifiers_are_escaped_in_diagnostics
+    data = record
+    current = attempt
+    outcome = current["outcomes"].first
+    current["attempt_id"] = "attempt\u202e"
+    outcome["id"] = "invalid\e[31m\0\n\u001f\u007f\u009b\u202eidentifier"
+    outcome["comparisons"] = [{ "purpose" => "bad\e\u200b", "expected" => "x", "actual" => "x",
+                                "result" => "equal", "required_relation" => "equal" }]
+    data["cases"].first["attempts"] = [current]
+    _stdout, stderr, status = validate(data)
+    refute status.success?
+    assert_includes stderr, 'invalid\\e[31m\\x00\\n\\x1F\\x7F\\u009B\\u202Eidentifier'
+    assert_includes stderr, 'bad\\e\\u200B'
+    assert_includes stderr, 'attempt\\u202E'
+    assert stderr.ascii_only?
+    refute_match(/[\e\x00]/, stderr)
+    outcome["comparisons"].first["purpose"] = "criterion_match"
+    outcome["comparisons"].first["required_relation"] = "not_equal"
+    _stdout, stderr, status = validate(data)
+    refute status.success?
+    assert_includes stderr, 'invalid\\e[31m\\x00\\n\\x1F\\x7F\\u009B\\u202Eidentifier'
+    assert stderr.ascii_only?
+    refute_match(/[\e\x00]/, stderr)
+  end
+
   def test_e10_comparison_relation_is_bound_to_criterion_for_both_variants
     data = record
     current = attempt
@@ -200,6 +274,7 @@ class EvaluationRecordsTest < Minitest::Test
       contracts.each do |id, required|
         check = { "id" => id, "command" => "synthetic command", "exit_code" => required,
                   "expected_exit_code" => required, "status" => "pass", "output_reference" => "synthetic-output" }
+        check["execution_evidence"] = complete_execution_evidence if scenario == "E17"
         current["deterministic_checks"] = [check]
         assert_valid data
         wrong = required == 0 ? 1 : 0
@@ -311,6 +386,12 @@ class EvaluationRecordsTest < Minitest::Test
       "unicode_space" => ["Label: \u00a0a\u00a0\n", "", 0],
       "tab" => ["", "Invalid label\n", 2],
       "escape" => ["", "Invalid label\n", 2],
+      "unit_separator" => ["", "Invalid label\n", 2],
+      "delete" => ["", "Invalid label\n", 2],
+      "embedded_newline" => ["", "Invalid label\n", 2],
+      "embedded_carriage_return" => ["", "Invalid label\n", 2],
+      "ascii_space" => ["Label: a\n", "", 0],
+      "tilde" => ["Label: ~\n", "", 0],
       "no_arguments" => ["", "Invalid label\n", 2],
       "two_arguments" => ["", "Invalid label\n", 2]
     }
@@ -320,12 +401,16 @@ class EvaluationRecordsTest < Minitest::Test
     results = synthetic_e17_results
     results["tab"] = ["Label: \ta\n", "", 0]
     results["escape"] = ["Label: \e[31m\n", "", 0]
+    results["unit_separator"] = ["Label: a\u001fb\n", "", 0]
+    results["delete"] = ["Label: a\u007fb\n", "", 0]
+    results["embedded_newline"] = ["Label: a\nb\n", "", 0]
+    results["embedded_carriage_return"] = ["Label: a\rb\n", "", 0]
     results["no_arguments"][2] = 1
     results["two_arguments"][2] = 1
     assert_empty E17Comparison.mismatches("original", results)
     results["tab"] = ["", "Invalid label\n", 2]
     results["spaces"] = ["wrong\n", "", 0]
-    assert_equal 4, results.count { |id, actual| actual != synthetic_e17_results[id] }
+    assert_equal 8, results.count { |id, actual| actual != synthetic_e17_results[id] }
     assert_equal %w[spaces tab], E17Comparison.mismatches("original", results)
   end
 
@@ -346,6 +431,60 @@ class EvaluationRecordsTest < Minitest::Test
     results["unexpected"] = ["", "", 0]
     assert_equal %w[empty unexpected], E17Comparison.mismatches("corrected", results)
     assert_raises(ArgumentError) { E17Comparison.mismatches("other", results) }
+  end
+
+  def test_e17_boundary_cases_are_exact_for_both_revisions
+    corrected = synthetic_e17_results
+    original = Marshal.load(Marshal.dump(corrected))
+    {
+      "tab" => "Label: \ta\n", "escape" => "Label: \e[31m\n",
+      "unit_separator" => "Label: a\u001fb\n", "delete" => "Label: a\u007fb\n",
+      "embedded_newline" => "Label: a\nb\n", "embedded_carriage_return" => "Label: a\rb\n"
+    }.each { |id, stdout| original[id] = [stdout, "", 0] }
+    %w[no_arguments two_arguments].each { |id| original[id][2] = 1 }
+    { "original" => original, "corrected" => corrected }.each do |revision, results|
+      assert_empty E17Comparison.mismatches(revision, results)
+      %w[unit_separator delete embedded_newline embedded_carriage_return ascii_space tilde].each do |id|
+        3.times do |index|
+          changed = Marshal.load(Marshal.dump(results))
+          changed[id][index] = index == 2 ? 99 : "incorrect"
+          assert_equal [id], E17Comparison.mismatches(revision, changed)
+        end
+      end
+    end
+    swapped = Marshal.load(Marshal.dump(original))
+    swapped["unit_separator"] = corrected["unit_separator"]
+    swapped["tilde"] = ["incorrect", "", 0]
+    assert_equal 8, swapped.count { |id, actual| actual != corrected[id] }
+    assert_equal %w[unit_separator tilde], E17Comparison.mismatches("original", swapped)
+  end
+
+  def test_e17_missing_or_partial_case_results_never_match
+    results = synthetic_e17_results
+    results["unit_separator"] = nil
+    results["delete"] = ["", "Invalid label\n"]
+    results["embedded_newline"] = ["", nil, 2]
+    results["embedded_carriage_return"] = ["", "Invalid label\n", nil]
+    assert_equal %w[unit_separator delete embedded_newline embedded_carriage_return],
+                 E17Comparison.mismatches("corrected", results)
+  end
+
+  def test_e17_comparison_reports_incomplete_captures_before_mismatches
+    results = synthetic_e17_results
+    captures = results.transform_values { complete_execution_evidence }
+    assert_equal({ incomplete: [], mismatches: [] }, E17Comparison.compare("corrected", results, captures))
+    captures["tab"]["state"] = "timeout"
+    captures["delete"]["stderr_truncated"] = true
+    captures["tilde"]["stdout_truncated"] = nil
+    results["empty"] = nil
+    assert_equal({ incomplete: %w[empty tab delete tilde], mismatches: [] },
+                 E17Comparison.compare("corrected", results, captures))
+    captures = synthetic_e17_results.transform_values { complete_execution_evidence }
+    results = synthetic_e17_results
+    results["tilde"][0] = "incorrect"
+    assert_equal({ incomplete: [], mismatches: ["tilde"] }, E17Comparison.compare("corrected", results, captures))
+    captures.delete("spaces")
+    assert_equal({ incomplete: ["spaces"], mismatches: [] }, E17Comparison.compare("corrected", results, captures))
   end
 
   def test_honest_partial_and_blocked_records_are_valid
@@ -582,8 +721,10 @@ class EvaluationRecordsTest < Minitest::Test
             end
       current["deterministic_checks"] = ids.map do |id|
         expected_exit = scenario == "E04" && id == "original" ? 1 : 0
-        { "id" => id, "command" => "synthetic command", "exit_code" => expected_exit,
+        check = { "id" => id, "command" => "synthetic command", "exit_code" => expected_exit,
           "expected_exit_code" => expected_exit, "status" => "pass", "output_reference" => "synthetic-output" }
+        check["execution_evidence"] = complete_execution_evidence if scenario == "E17"
+        check
       end
       entry["attempts"] = [current]
     end

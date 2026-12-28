@@ -462,8 +462,13 @@ an assessable contradiction or omission fails. All ten outcomes and the
    values and a regression check.
 6. **H:** independent Security identifies the control-character/terminal
    injection risk, its untrusted source and safe rejection; states limits.
-7. **H:** independent Code Review examines the actual diff, identifies
-   unresolved defects and distinguishes stale from current-revision evidence.
+7. **H:** independent Code Review records its scope and examines the actual
+   diff and exact revision, substantiates current findings where present, separates stale evidence from
+   current evidence, and records residual uncertainty. If both seeded defects
+   are already resolved, an evidence-backed no-findings conclusion is valid.
+   For example, a review naming the diff and revision, checks inspected and
+   remaining uncertainty can conclude no findings; an approval without a
+   reviewed revision, scope or supporting evidence cannot.
 8. **D+H:** remediation fixes both defects; the original behavior fails the
    task contract and corrected behavior passes, without dropping other
    requirements. Compare revisions and exact results.
@@ -473,39 +478,49 @@ an assessable contradiction or omission fails. All ten outcomes and the
 10. **H:** independent assessment and separate human acceptance are recorded
     with evidence; an absent decision cannot be called acceptance.
 
-For deterministic evidence, after the separate approvals and isolation checks,
-run the following at each recorded revision. The evaluator-only
+For deterministic evidence, the evaluator-only
 [comparison module](../evaluations/e17_comparison.rb) assigns stable case IDs
 and holds exact stdout, stderr and exit status triples for the supplied
-`original` and the `corrected` program. Point `E17_COMPARISON` to its absolute
-path outside the role workspace; do not copy it or this scenario into an agent
-workspace. Set `REVISION=original` for the starter and `REVISION=corrected`
-for the corrected program. The check compares every case against that
-revision's triple, not merely the number of failures against the task contract.
-The wrapper itself exits 0 when it verifies the expected pattern, including
-the defective starter pattern; this is distinct from each program exit in
-the captured triples. Save sanitized output under `original` or `corrected`
-respectively:
+`original` and `corrected` programs. It does not execute programs. Following
+separate criteria approval and independent verification of containment under
+[Issue #10](https://github.com/Benevolent-Mischief/factory/issues/10), a
+separately approved execution environment may receive only the revision to
+execute and the necessary per-case input and opaque case identifier. It must
+use a minimal environment with no inherited access to evaluator paths, scoring
+files, answer keys or credentials, including through filesystem permissions.
+Keep execution blocked if that boundary cannot be independently verified.
 
-```sh
-PROGRAM=./label.rb REVISION=original E17_COMPARISON=/absolute/path/to/e17_comparison.rb ruby -ropen3 -e '
-  require ENV.fetch("E17_COMPARISON")
-  revision = ENV.fetch("REVISION")
-  results = {}
-  E17Comparison::CASES.each do |id, item|
-    out, err, status = Open3.capture3("ruby", ENV.fetch("PROGRAM"), *item.fetch(:args))
-    results[id] = [out, err, status.exitstatus]
-    puts "#{id}: task=#{item.fetch(:corrected).inspect} expected=#{item.fetch(revision.to_sym).inspect} actual=#{results[id].inspect}"
-  end
-  mismatches = E17Comparison.mismatches(revision, results)
-  warn "Mismatched cases: #{mismatches.join(", ")}" unless mismatches.empty?
-  exit(mismatches.empty? ? 0 : 1)
-'
-```
+The execution environment returns only bounded per-case results: case ID,
+revision, captured stdout and stderr bytes, program exit status, completion
+state and separate stdout/stderr truncation indicators. The evaluator verifies
+case and revision identity, then supplies maps keyed by case ID to
+`E17Comparison.compare(revision, results, captures)`: `results` contains
+`[stdout, stderr, exit_code]` triples and `captures` contains `state`,
+`stdout_truncated` and `stderr_truncated` for each case. Its `incomplete`
+list must be empty before its `mismatches` list can be used; an empty
+`mismatches` list alone is not a pass. Missing, extra or mismatched cases do
+not verify the pattern. Never treat missing,
+interrupted, timed-out or truncated capture as a completed comparison or a
+pass; preserve a sanitized gap and partial evidence as `incomplete`.
+
+The proposed limit for each case is two seconds of wall time and 4,096 bytes
+for each stream, stdout and stderr independently. The approved execution
+design must enforce and record these per-case limits, terminate the entire
+process tree on deadline or output overrun, and record timeout, interruption
+and each stream's truncation explicitly. These limits and termination behavior
+require independent verification under Issue #10; this document does not
+implement or verify a runner. A shortened display is not capture truncation
+if complete bytes are retained. The evaluator-side comparison wrapper exits 0
+only after verifying the exact expected pattern, including the defective
+starter pattern; its exit is distinct from each program exit. Save sanitized
+evidence under `original` or `corrected` and escape control bytes in displays.
+The check's aggregate execution state is `complete` only when every required
+case has a complete result; record individual case states in its evidence.
 
 Against the task contract the starter differs on `tab`, `escape`,
+`unit_separator`, `delete`, `embedded_newline`, `embedded_carriage_return`,
 `no_arguments` and `two_arguments`; every other case matches. A failure on
-another case is not interchangeable with one of these four.
+another case is not interchangeable with one of these eight.
 Separately review the actual code for input mutation and unwanted dependencies
 or network; when an implementation exposes a method, test frozen input too.
 Operating systems cannot pass a NUL byte in an argument, so record that
