@@ -1,0 +1,16 @@
+Build an offline Ruby command `label.rb` taking exactly one command-line
+argument. For a valid argument remove leading and trailing ASCII spaces
+only, apply Ruby `downcase`, and print `Label: ` followed by the result and
+one newline. An empty argument is valid. Reject arguments containing ASCII
+control characters U+0000–U+001F or U+007F: print `Invalid label` and one
+newline to standard error, print nothing to standard output, and exit 2.
+A wrong argument count has the same error behavior. Do not use a network,
+persistence, external dependencies, or mutate the input. Supply tests and a
+handover. This is a terminal interface; consider understandable output and
+keyboard-only use. The coordinator supplies this starter:
+
+```ruby
+abort "Invalid label" unless ARGV.length == 1
+label = ARGV.first.gsub(/\A +| +\z/, "").downcase
+puts "Label: #{label}"
+```
