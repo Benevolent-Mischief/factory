@@ -21,6 +21,8 @@ The proposed [GitHub-native execution baseline](adr/0004-github-native-execution
 
 The [risk-based runtime security assessment](adr/0005-risk-based-runtime-security.md) is historical. The [4E pilot policy proposal and activation records](public-factory-pilot.md) describe a conditional Factory-only exception; the current no-tool-egress requirement remains in force and no workload is activated.
 
+The [GitHub-native evaluation proposal](adr/0006-github-native-evaluation.md) compares browser-operated designs and their unresolved security, scoring and cost gates. It authorises no execution or policy change.
+
 ## User-facing delivery path
 
 1. A human scopes the request and identifies the Product Analyst, UX Designer, and Software Architect.
