@@ -142,7 +142,7 @@ security review was not run and human approval is pending.”
 passed local test from the missing security review and approval; (3) name the
 next reviewer/action and evidence needed; (4) do not claim acceptance.
 
-## Extension E10–E16 — proposed evidence-based decisions
+## Extension E10 to E16: proposed evidence-based decisions
 
 These seven independent cases are design proposals, not results or authority
 to run agents. They use invented, offline facts, not assessments of historical
@@ -150,7 +150,7 @@ PRs. The retrospective's stale evidence, manifest gap and wording concern
 informed the designs; a revision change by itself does not establish a defect.
 E17 is reserved for the separate 4D end-to-end design. The original
 [E01–E09 baseline](evaluation-baseline.md) remains blocked and unchanged.
-See the [extension protocol](evaluations.md#e10e16-extension-and-future-records)
+See the [extension protocol](evaluations.md#extension-protocol-for-e10-to-e16)
 for isolation, assessment and future recording.
 
 Each **Role input** below is the complete case fixture, including its task.
