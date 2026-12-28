@@ -65,6 +65,92 @@ compute costs; public scoring is simpler but cannot satisfy an inaccessible
 scoring-material requirement just by asking an agent not to read it. Neither
 option alone satisfies the existing independent containment requirement.
 
+### Attempt, role and variant lifecycle
+
+The following refines the input-only option; none is approved for creation or
+use. A cohort is a set of attempts sharing a provisioned repository, not a
+new scoring category.
+
+| Candidate | Provisioning and handoff | Disposition |
+| --- | --- | --- |
+| Reusable input-only repository | Resetting files or creating a fresh branch leaves accessible Git history, refs, issues, PRs, logs, artefacts and potentially caches and sessions from earlier work. A role or its MCP tools may retrieve them even when its checkout is clean. | Reject for scored reuse unless all required exclusions can actually be established; a branch is not a security boundary. |
+| Disposable repository per cohort | A reviewed template starts the cohort clean, but successive attempts and variants accumulate in the same repository and service history. Deleting a branch or closing a PR does not establish their inaccessibility. | Reject for multiple attempts or variants unless independently demonstrated isolation covers every accessible surface and retention; lifecycle burden and leakage risk remain. |
+| Disposable repository per attempt and scenario/variant | A coordinator would create a fresh restricted repository from a reviewed input-only template for each attempt, selecting only the applicable scenario and variant. The template and new repository must themselves contain no earlier solutions, alternate variants or evaluator material. Stage-specific repositories may also be necessary to enforce role handoffs. | **Smallest viable GitHub-only candidate for further feasibility review**, not an established viable deployment. Higher provisioning, review, storage and teardown costs; block unless access, retention and zero-overage gates are demonstrated. |
+
+GitHub documents that a repository generated from a
+[template](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
+starts with a single commit, unlike a fork, and can include all template
+branches. Source reviewed 28 December 2026 UTC. This does not prove that the
+selected template contents, subsequent GitHub objects, identities or service
+access are safe. The owner would record the reviewed template's full SHA,
+selected branch and input manifest; the coordinator would record the generated
+repository and initial commit SHA and compare its complete accessible contents
+with that manifest. Never use a fork, an entire Factory checkout or a mutable
+branch name as the provenance record.
+
+For E10 A and B, and independently for E15 A and B, provision separate
+attempt repositories with only the selected variant's approved input and
+contract; record the slot and exact input SHA outside the evaluated role's
+context. Do not copy the other variant, mappings, expected decisions or
+earlier submissions. A repeat attempt also gets a new repository. For E17,
+the coordinator carries forward only the task, relevant contract, current
+authorised handoff and stage-specific files specified in the frozen scenario:
+the joint Product/UX/Architecture scope precedes Engineering; UX inspects the
+actual implementation; independent Quality, Security and Code Review receive
+their authorised artifacts; Engineering receives findings for remediation;
+affected reviewers revisit the new revision. Record the full input and output
+SHAs, actor, role, files and unresolved questions at each handoff, including
+both original and corrected submissions. If a role cannot be prevented from
+accessing unauthorised stages or history in a shared repository, use separately
+provisioned stage repositories and explicit human transfers, or stop. Do not
+silently omit required handoffs to achieve isolation.
+
+Before any separately authorised run, the owner inventories each role's human
+initiator, agent/service identity, repository and organisation membership,
+inherited grants, installations, tokens by scope (not value), tools and MCP
+servers. An independent evaluator reviews dated, sanitised permission and
+membership evidence, repository visibility, template and generated-tree
+manifests, all accessible refs and history, issues, PRs, Actions logs and
+artefacts, caches, sessions, cross-repository access and each authorised
+handoff. Evidence must cover effective access through GitHub APIs and MCP as
+well as the checkout, separately for issue assignment and PR follow-up. Under
+separate authority and established containment, independently reviewed
+positive and negative access evidence must demonstrate that each role can reach
+only its approved inputs and handoffs, and cannot reach earlier attempts,
+other variants or evaluator material. Configuration declarations and a clean
+tree alone are insufficient. A separate reviewer checks the evaluator's
+evidence; absent access or evidence is a block, not a presumed denial.
+GitHub warns that repository readers and fork PRs can access applicable
+base-branch caches under its [cache access rules](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
+GitHub's [MCP documentation](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server)
+describes feature access requirements; it does not establish a particular
+agent path's effective access. Sources reviewed 28 December 2026 UTC.
+
+After assessment, the coordinator would retain the required sanitised
+submissions, failed and incomplete attempts, handoffs, full SHAs, access
+evidence and human decisions in separately controlled storage, with the
+owner's approved access, retention period and deletion record. Before teardown
+the independent evaluator confirms completeness and integrity against the
+frozen evidence requirements. The owner then revokes access and accounts for
+repository data, Git history, issues, PRs, logs, artefacts, caches and sessions,
+including copies or service retention that deletion may not immediately
+remove; record what was deleted, retained or remains inaccessible to verify.
+GitHub's [artefact and log retention documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#configuring-the-retention-period-for-github-actions-artifacts-and-logs)
+describes configurable retention, not proof of complete erasure. Source
+reviewed 28 December 2026 UTC. If required evidence cannot be retained while
+excluding it from later roles, or teardown, retention and zero-overage cannot
+all be established, reject scored use.
+
+Reassess before each attempt and on identity, grant, MCP/tool, template,
+repository, handoff, session, retention, cost or platform change, and after
+any unexpected access or disclosure. Limiting access during a run cannot
+undo public criteria or prior exposure. Any proposed acceptance of known-task
+exposure must record familiarity, unknown exposure and resulting validity and
+leakage risks, compensating controls and exclusions, and obtain both
+maintainers' separate policy/risk decision under #10 and any methodology or
+criteria change and renewed approvals under #4. No such decision is made here;
+the frozen suite remains unchanged.
+
 ## Candidate flow and boundaries
 
 This is a paper design, not an executable workflow or instruction to create
@@ -152,6 +238,80 @@ their scoped enforcement evidence. No path may be launched to prove its own
 preconditions. CI success, a clean VM or a separate public repository alone
 cannot establish confidentiality, role enforcement or containment.
 
+### Candidate submitted-code boundary
+
+One future candidate is a restricted disposable Linux execution environment
+inside a standard multi-CPU GitHub-hosted runner VM, supervised by a trusted
+coordinator outside that environment. The coordinator receives an immutable
+submission and an opaque case ID with only that case's input. It never loads
+the scorer or answer keys into the runner. A separate independently controlled
+scorer receives only validated bounded evidence after execution; neither the
+submission nor its outputs may alter the scoring implementation, case
+selection, trusted metadata or scoring context. This is a proposed trust
+boundary, not a claim that GitHub provides it.
+
+The candidate mechanism is a per-case Linux sandbox using isolated user,
+mount, PID and network namespaces, a dedicated cgroup for the complete process
+tree, dropped capabilities, no privilege escalation and a restrictive syscall
+filter. A trusted supervisor sets it up before starting the program and
+destroys it afterwards. It gives the program a non-privileged identity, a
+minimal read-only runtime and submission view, and a disposable bounded
+writable area; it exposes no host workspace, runner control files, host
+processes, privileged host interfaces, container engine socket or host mounts.
+Whether the selected hosted runner supports and enforces this combination is
+unknown and must be independently established; namespace and syscall filtering
+are not a substitute for the existing outer-containment requirement.
+No token, secret, credential, scorer file or inherited environment capable of
+accessing them may cross the boundary. All external networking and service
+endpoints must be denied to the submission and descendants, independently of
+any client traffic needed by the coordinator. Limit CPU, memory, process count,
+storage and execution time; enforce limits across descendants, including
+detached children. Coordinator capture and control remain outside the
+submission's writable authority. The hosted runner's normal privileges must
+not be inherited by the untrusted process. GitHub documents Linux runner
+administrative privileges and VM lifecycle in its
+[runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners);
+these platform properties do not establish this inner boundary. Source reviewed
+28 December 2026 UTC.
+
+The trusted supervisor binds each result to the selected full submission SHA,
+revision label and case ID, enforcing two seconds wall time and 4,096 bytes
+for each stream per case. On deadline or either stream overrun it terminates
+the entire process tree and records completion state, exit status and
+independent truncation flags. It transfers only bounded raw stdout/stderr,
+status and trusted identifiers as inert data; no shell interpretation, workflow
+commands, executable reports, untrusted cache or direct log replay. The
+independent scorer validates the schema, exact expected case set and revision
+identity before comparison. Missing, extra, interrupted, timed-out or
+truncated results remain incomplete, including partial transfers; an empty
+mismatch list is not a pass. Preserve sanitised partial evidence, not a
+fabricated result.
+
+The owner would supply the immutable runner image and isolation configuration,
+identity and permission inventory, trusted coordinator and scorer revisions,
+data-flow and resource-limit design, and redacted cost/cap evidence. The
+independent evaluator and a separate reviewer must establish, using separately
+authorised evidence and verification, denial of credentials, scoring paths,
+host interfaces and external networking for the submission and descendants;
+verify resource limits, process-tree termination, per-stream capture and
+deadline behavior, case/revision binding, interruption and truncation handling,
+and absence of submission influence over privileged scoring. Reassess on
+runner image, mechanism, configuration, identity, code, case, network or cost
+changes. GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use)
+warns that privileged workflows and untrusted code or artefacts can compromise
+other contexts; source reviewed 28 December 2026 UTC.
+
+An inner environment still shares a VM kernel and depends on its isolation
+mechanism, supervisor, image and configuration; a container or fresh VM is
+not by itself independent proof of containment. Setup, compute, separate
+scoring and evidence storage can consume metered allowances. If any boundary
+or limit is unsupported or unverified, the submission can influence privileged
+scoring, or zero additional spend cannot be established, **do not execute or
+score**. Retain the blocked record and escalate to #10 and #18. Reconsider only
+after separately authorised independent enforcement evidence, review, both
+maintainers' decisions and verified cost controls; a human review or successful
+job alone does not qualify.
+
 [GitHub's entry-point documentation](https://docs.github.com/en/copilot/get-started/whats-changing-with-copilot-in-the-cloud#where-sessions-run)
 states that issue assignment and PR mentions run on Actions, while a web
 conversation may offer Cloud or Actions and defaults to Cloud when both are
@@ -205,6 +365,11 @@ storage are separate concerns. See [Actions billing](https://docs.github.com/en/
 and [sandbox billing](https://docs.github.com/en/billing/concepts/product-billing/cloud-and-local-sandboxes),
 reviewed 28 December 2026 UTC. These general rules do not establish this
 repository's selected runner, actual payer, remaining allowance or cap.
+GitHub also documents that a newly created budget only counts metered usage
+from its creation date, so the first billing cycle can exceed the threshold:
+[budgets and alerts](https://docs.github.com/en/billing/concepts/budgets-and-alerts#your-first-billing-cycle-after-creating-a-budget),
+reviewed 28 December 2026 UTC. A nominal budget alone is not evidence of
+zero-overage operation.
 
 | Cost category and path | Evidence needed / responsible role |
 | --- | --- |
