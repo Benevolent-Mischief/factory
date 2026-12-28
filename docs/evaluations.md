@@ -200,9 +200,11 @@ purpose rules. For example, this is synthetic data, not a result:
  "result":"not_equal","required_relation":"not_equal"}
 ```
 
-Record all relevant values, not just a conclusion. Humans must verify that
-the purpose and values actually represent the approved criterion, the
-selected variant, and the referenced evidence; the validator cannot do so.
+Repeat a purpose for distinct cases, streams or exit values, identifying each
+subject in the values or referenced evidence. Record all relevant values, not
+just a conclusion. Humans must verify that the purpose and values actually
+represent the approved criterion, the selected variant, and the referenced
+evidence; the validator cannot do so.
 
 Each deterministic check has `id`, `command`, integer `exit_code` and
 `expected_exit_code`, `status` (`pass` when those codes match, otherwise

@@ -108,6 +108,9 @@ class EvaluationRecordsTest < Minitest::Test
       comparison["actual"] = "revision B"
       comparison["result"] = "not_equal"
       assert_invalid data
+      outcome["status"] = "fail"
+      assert_invalid data
+      outcome["status"] = "pass"
       comparison["purpose"] = "criterion_match"
       comparison["required_relation"] = "equal"
       comparison["actual"] = "revision A"
@@ -171,6 +174,9 @@ class EvaluationRecordsTest < Minitest::Test
     outcome["comparisons"] = [defect]
     assert_invalid data
     outcome["comparisons"] << match
+    assert_valid data
+    outcome["comparisons"] << { "purpose" => "criterion_match", "expected" => "stderr: empty",
+                                "actual" => "stderr: empty", "result" => "equal", "required_relation" => "equal" }
     assert_valid data
     match["actual"] = "exit 0"
     match["result"] = "not_equal"
