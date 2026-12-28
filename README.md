@@ -7,6 +7,7 @@ This repository defines a foundation, not an autonomous delivery service. People
 ## Start here
 
 - [Operating model](docs/operating-model.md): human-coordinated handoffs and delivery flow.
+- [Factory v1 readiness](docs/factory-v1-readiness.md): supported human work, inactive pilot paths, evidence limits, and the unsigned maintainer checklist.
 - [Architecture](docs/architecture.md): boundaries and reusable components.
 - [Governance](docs/governance.md): authority, approvals, and escalation.
 - [Engineering standards](docs/engineering-standards.md): implementation and evidence expectations.
@@ -25,6 +26,11 @@ This repository defines a foundation, not an autonomous delivery service. People
 The foundation is product-agnostic. SpeakerOps is a possible first consumer; product implementation, release, or changes in a SpeakerOps repository are not authorized by work here.
 
 Use human-triggered work and human review. Do not treat this repository's profiles or skills as active in another repository unless reviewed product-local copies are deliberately made, their source revision is recorded by full commit SHA, and adaptations are documented. A reusable cross-repository workflow is deferred until a reviewed immutable revision and actual consumer behavior can be validated.
+
+Factory v1 describes the human-coordinated browser workflow, not an activated
+agent pilot; direct issue assignment and explicit PR follow-up remain blocked
+for pilot use. See the [readiness record](docs/factory-v1-readiness.md) for
+the agreed scope, evidence limits, and unsigned human review checklist.
 
 No external agent integration, account mapping, paid service, or organization-billed automation is asserted to be operational. Verify current official documentation and availability before making any such claim or proposing adoption.
 
