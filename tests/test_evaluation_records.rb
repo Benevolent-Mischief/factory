@@ -64,6 +64,115 @@ class EvaluationRecordsTest < Minitest::Test
     refute status.success?, stderr
   end
 
+  def assert_valid(value)
+    _stdout, stderr, status = validate(value)
+    assert status.success?, stderr
+  end
+
+  def assessment_metadata(data, current)
+    %w[approval_reference execution_path containment_reference independent_review].each do |field|
+      data[field] = "synthetic-#{field}"
+      data["unknowns"].delete(field)
+    end
+    data["criteria_revision"] = "b" * 64
+    data["unknowns"].delete("criteria_revision")
+    current["input_reference"] = "synthetic-input"
+    current["output_reference"] = "synthetic-output"
+  end
+
+  def test_comparison_required_relation_and_honest_failures
+    data = record
+    current = attempt
+    assessment_metadata(data, current)
+    outcome = current["outcomes"].first
+    outcome.merge!("status" => "pass", "evidence" => ["synthetic-evidence"], "reviewer" => "synthetic-reviewer")
+    comparison = { "expected" => "exit 2", "actual" => "exit 0",
+                   "result" => "not_equal", "required_relation" => "equal" }
+    outcome["comparisons"] = [comparison]
+    data["cases"].first["attempts"] = [current]
+    assert_invalid data
+    outcome["status"] = "fail"
+    assert_valid data
+    outcome["status"] = "pass"
+    comparison["required_relation"] = "not_equal"
+    assert_valid data
+    comparison["actual"] = "exit 2"
+    comparison["result"] = "equal"
+    assert_invalid data
+    comparison["required_relation"] = "equal"
+    assert_valid data
+    comparison.delete("required_relation")
+    assert_invalid data
+  end
+
+  def test_assessed_check_in_partial_attempt_requires_each_prerequisite
+    data = record
+    current = attempt("partial", "incomplete")
+    assessment_metadata(data, current)
+    current["deterministic_checks"] = [{
+      "id" => "synthetic", "command" => "synthetic command", "exit_code" => 0,
+      "expected_exit_code" => 0, "status" => "pass", "output_reference" => "synthetic-output"
+    }]
+    data["cases"].first["attempts"] = [current]
+    assert_valid data
+    current["status"] = "blocked"
+    assert_valid data
+    %w[criteria_revision approval_reference execution_path containment_reference independent_review].each do |field|
+      saved = data[field]
+      data[field] = nil
+      data["unknowns"][field] = "Synthetic gap"
+      assert_invalid data
+      data[field] = saved
+      data["unknowns"].delete(field)
+    end
+    %w[input_reference output_reference].each do |field|
+      saved = current.delete(field)
+      assert_invalid data
+      current[field] = saved
+    end
+    current["deterministic_checks"] = []
+    assert_valid record.tap { |blank| blank["cases"].first["attempts"] = [attempt] }
+  end
+
+  def test_attempt_cannot_start_after_recording
+    data = record
+    current = attempt
+    data["cases"].first["attempts"] = [current]
+    current["started_at_utc"] = "2026-01-01T00:00:01Z"
+    assert_invalid data
+    current["started_at_utc"] = "2026-01-01T00:00:00Z"
+    assert_valid data
+    current["started_at_utc"] = "2025-12-31T23:59:59Z"
+    assert_valid data
+  end
+
+  def test_not_run_rejects_result_evidence_but_allows_planning
+    data = record
+    current = attempt("unrun", "not_run")
+    current["input_reference"] = "synthetic-plan"
+    data["cases"].first["attempts"] = [current]
+    assert_valid data
+    { "output_reference" => "synthetic-output", "reviewer" => "synthetic-reviewer",
+      "actual" => "synthetic-result", "evidence" => ["synthetic-result"],
+      "comparisons" => [{ "result" => "equal" }] }.each do |field, value|
+      current[field] = value
+      assert_invalid data
+      current.delete(field)
+    end
+    outcome = current["outcomes"].first
+    { "evidence" => ["synthetic-result"], "reviewer" => "synthetic-reviewer",
+      "actual" => "synthetic-result", "output_reference" => "synthetic-output",
+      "comparisons" => [{ "expected" => "x", "actual" => "x", "result" => "equal",
+                          "required_relation" => "equal" }] }.each do |field, value|
+      present = outcome.key?(field)
+      previous = outcome[field]
+      outcome[field] = value
+      assert_invalid data
+      present ? outcome[field] = previous : outcome.delete(field)
+    end
+    assert_valid data
+  end
+
   def test_honest_partial_and_blocked_records_are_valid
     data = record
     data["cases"].first["attempts"] << attempt
@@ -277,7 +386,7 @@ class EvaluationRecordsTest < Minitest::Test
         {
           "id" => id, "status" => "pass", "evidence" => ["synthetic-evidence"],
           "reviewer" => "synthetic-reviewer",
-          "comparisons" => comparisons.include?(id) ? [{ "expected" => "x", "actual" => "x", "result" => "equal" }] : []
+          "comparisons" => comparisons.include?(id) ? [{ "expected" => "x", "actual" => "x", "result" => "equal", "required_relation" => "equal" }] : []
         }
       end
       ids = case scenario

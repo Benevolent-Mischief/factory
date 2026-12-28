@@ -132,6 +132,10 @@ class EvaluationRecordValidator
     @attempt_ids << attempt["attempt_id"]
     require_text(attempt, "role_or_stage", where)
     error("#{where}: invalid UTC start") unless utc?(attempt["started_at_utc"])
+    if utc?(attempt["started_at_utc"]) && utc?(@record["recorded_at_utc"]) &&
+       attempt["started_at_utc"] > @record["recorded_at_utc"]
+      error("#{where}: start cannot be later than recording time")
+    end
     status = attempt["status"]
     error("#{where}: invalid status") unless STATUSES.include?(status)
     require_text(attempt, "gap", where) if %w[incomplete blocked not_run].include?(status)
@@ -153,7 +157,8 @@ class EvaluationRecordValidator
     ids = checks.map { |check| check["id"] }
     error("#{where}: duplicate check identifiers") unless ids.uniq == ids
     outcome_statuses = outcomes.map { |outcome| outcome["status"] }
-    if outcome_statuses.any? { |value| %w[pass fail].include?(value) }
+    if outcome_statuses.any? { |value| %w[pass fail].include?(value) } ||
+       checks.any? { |check| %w[pass fail].include?(check["status"]) }
       ASSESSMENT_REQUIRED.each { |field| error("#{where}: #{field} required for assessment") unless text?(@record[field]) }
       require_text(attempt, "input_reference", where)
       require_text(attempt, "output_reference", where)
@@ -171,6 +176,11 @@ class EvaluationRecordValidator
       end
     elsif status == "not_run"
       error("#{where}: not_run cannot contain assessed outcomes or checks") unless outcome_statuses.all? { |value| value == "not_run" } && checks.empty?
+      if !attempt["output_reference"].nil? || !attempt["reviewer"].nil? ||
+         !attempt["actual"].nil? || (attempt.key?("evidence") && attempt["evidence"] != []) ||
+         (attempt.key?("comparisons") && attempt["comparisons"] != [])
+        error("#{where}: not_run cannot contain result evidence")
+      end
     end
   end
 
@@ -187,6 +197,10 @@ class EvaluationRecordValidator
       error("#{where}: comparisons must be an array of objects")
       return
     end
+    if status == "not_run" && (evidence != [] || !outcome["reviewer"].nil? ||
+       !comparisons.empty? || !outcome["actual"].nil? || !outcome["output_reference"].nil?)
+      error("#{where}: not_run outcome cannot contain result evidence")
+    end
     if %w[pass fail].include?(status)
       error("#{where}: assessed outcome needs evidence and reviewer") unless evidence.is_a?(Array) && !evidence.empty? && text?(outcome["reviewer"])
       if COMPARISONS.include?(outcome["id"]) && comparisons.empty?
@@ -194,10 +208,16 @@ class EvaluationRecordValidator
       end
     end
     comparisons.each do |comparison|
-      %w[expected actual result].each { |field| require_text(comparison, field, where) }
+      %w[expected actual result required_relation].each { |field| require_text(comparison, field, where) }
+      unless %w[equal not_equal].include?(comparison["required_relation"])
+        error("#{where}: invalid required comparison relation")
+      end
       if text?(comparison["expected"]) && text?(comparison["actual"])
         expected_result = comparison["expected"] == comparison["actual"] ? "equal" : "not_equal"
         error("#{where}: inconsistent comparison result") unless comparison["result"] == expected_result
+      end
+      if status == "pass" && comparison["result"] != comparison["required_relation"]
+        error("#{where}: passing outcome conflicts with required comparison relation")
       end
     end
   end
@@ -217,9 +237,9 @@ class EvaluationRecordValidator
       unless check.key?(field) && (check[field].is_a?(Integer) || (!assessed && check[field].nil?))
         error("#{where}: check #{field} must be an integer#{assessed ? "" : " or null"}")
       end
-      if status == "not_run" && (!check["exit_code"].nil? || !check["output_reference"].nil?)
-        error("#{where}: not_run check cannot have an exit code or output")
-      end
+    end
+    if status == "not_run" && (!check["exit_code"].nil? || !check["output_reference"].nil?)
+      error("#{where}: not_run check cannot have an exit code or output")
     end
     if assessed && check["exit_code"].is_a?(Integer) && check["expected_exit_code"].is_a?(Integer)
       expected_status = check["exit_code"] == check["expected_exit_code"] ? "pass" : "fail"
