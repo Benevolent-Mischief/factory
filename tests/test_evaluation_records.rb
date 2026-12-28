@@ -155,7 +155,7 @@ class EvaluationRecordsTest < Minitest::Test
     assert_valid data
     { "output_reference" => "synthetic-output", "reviewer" => "synthetic-reviewer",
       "actual" => "synthetic-result", "evidence" => ["synthetic-result"],
-      "comparisons" => [{ "result" => "equal" }] }.each do |field, value|
+      "stdout" => "synthetic-result", "comparisons" => [{ "result" => "equal" }] }.each do |field, value|
       current[field] = value
       assert_invalid data
       current.delete(field)
@@ -163,6 +163,7 @@ class EvaluationRecordsTest < Minitest::Test
     outcome = current["outcomes"].first
     { "evidence" => ["synthetic-result"], "reviewer" => "synthetic-reviewer",
       "actual" => "synthetic-result", "output_reference" => "synthetic-output",
+      "stdout" => "synthetic-result",
       "comparisons" => [{ "expected" => "x", "actual" => "x", "result" => "equal",
                           "required_relation" => "equal" }] }.each do |field, value|
       present = outcome.key?(field)
@@ -172,6 +173,27 @@ class EvaluationRecordsTest < Minitest::Test
       present ? outcome[field] = previous : outcome.delete(field)
     end
     assert_valid data
+  end
+
+  def test_not_run_check_allows_planning_but_rejects_unrecognized_results
+    data = record
+    current = attempt
+    check = {
+      "id" => "planned", "status" => "not_run", "gap" => "Not yet run",
+      "command" => "synthetic command", "exit_code" => nil, "expected_exit_code" => 0,
+      "output_reference" => nil
+    }
+    current["deterministic_checks"] = [check]
+    data["cases"].first["attempts"] = [current]
+    assert_valid data
+    check["stdout"] = "synthetic-output"
+    assert_invalid data
+    check.delete("stdout")
+    check["output_reference"] = "synthetic-output"
+    assert_invalid data
+    check["output_reference"] = nil
+    check["exit_code"] = 0
+    assert_invalid data
   end
 
   def synthetic_e17_results
@@ -207,6 +229,11 @@ class EvaluationRecordsTest < Minitest::Test
       altered["empty"][index] = index == 2 ? 1 : "wrong"
       assert_equal ["empty"], E17Comparison.mismatches("corrected", altered)
     end
+    results["empty"][2] = 0.0
+    assert_equal ["empty"], E17Comparison.mismatches("corrected", results)
+    results["empty"][2] = 0
+    assert_raises(FrozenError) { E17Comparison::CASES["empty"][:corrected][0].replace("changed") }
+    assert_raises(FrozenError) { E17Comparison::CASES["empty"][:corrected][2] = 1 }
     results.delete("empty")
     results["unexpected"] = ["", "", 0]
     assert_equal %w[empty unexpected], E17Comparison.mismatches("corrected", results)

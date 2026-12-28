@@ -176,6 +176,9 @@ class EvaluationRecordValidator
       end
     elsif status == "not_run"
       error("#{where}: not_run cannot contain assessed outcomes or checks") unless outcome_statuses.all? { |value| value == "not_run" } && checks.empty?
+      allowed = %w[attempt_id started_at_utc role_or_stage status gap outcomes deterministic_checks
+                   input_reference output_reference reviewer actual evidence comparisons]
+      error("#{where}: not_run attempt contains unsupported fields") unless (attempt.keys - allowed).empty?
       if !attempt["output_reference"].nil? || !attempt["reviewer"].nil? ||
          !attempt["actual"].nil? || (attempt.key?("evidence") && attempt["evidence"] != []) ||
          (attempt.key?("comparisons") && attempt["comparisons"] != [])
@@ -200,6 +203,9 @@ class EvaluationRecordValidator
     if status == "not_run" && (evidence != [] || !outcome["reviewer"].nil? ||
        !comparisons.empty? || !outcome["actual"].nil? || !outcome["output_reference"].nil?)
       error("#{where}: not_run outcome cannot contain result evidence")
+    end
+    if status == "not_run" && !(outcome.keys - %w[id status evidence reviewer comparisons actual output_reference]).empty?
+      error("#{where}: not_run outcome contains unsupported fields")
     end
     if %w[pass fail].include?(status)
       error("#{where}: assessed outcome needs evidence and reviewer") unless evidence.is_a?(Array) && !evidence.empty? && text?(outcome["reviewer"])
@@ -240,6 +246,9 @@ class EvaluationRecordValidator
     end
     if status == "not_run" && (!check["exit_code"].nil? || !check["output_reference"].nil?)
       error("#{where}: not_run check cannot have an exit code or output")
+    end
+    if status == "not_run" && !(check.keys - %w[id status gap command output_reference exit_code expected_exit_code]).empty?
+      error("#{where}: not_run check contains unsupported fields")
     end
     if assessed && check["exit_code"].is_a?(Integer) && check["expected_exit_code"].is_a?(Integer)
       expected_status = check["exit_code"] == check["expected_exit_code"] ? "pass" : "fail"

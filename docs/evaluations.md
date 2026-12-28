@@ -197,6 +197,8 @@ a `not_run` attempt has no result output, assessed evidence or checks.
 Planning references such as `input_reference` and the `gap` are distinct
 from result evidence. A `not_run` check may retain its planned command and
 expected exit code but cannot have an actual exit code or output reference.
+Unrecognized fields are rejected on `not_run` attempts, outcomes and checks;
+record planning or blocker details in the documented reference or gap fields.
 For an assessed E03 attempt include check `contract`; for E04 and E17
 include `original` and `corrected`. Each check must itself verify the
 scenario's required values, including the expected failure of the original
