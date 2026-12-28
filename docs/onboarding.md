@@ -12,8 +12,9 @@
 ## Adopting in a product repository
 
 The public Factory-only assessment in [ADR 0005](adr/0005-risk-based-runtime-security.md)
-is proposed, not consumer authorization or a relaxation of the existing
-requirements. Consumer adoption remains subject to this guide and
+and [conditional pilot proposal](public-factory-pilot.md) are not consumer
+authorization or a relaxation of the existing requirements. The pilot is
+inactive. Consumer adoption remains subject to this guide and
 [runtime security](runtime-security.md).
 
 Adoption is a later, deliberate, reviewed action. Copy only the needed material into the product repository after its maintainers approve. Record the source repository and full immutable commit SHA, list every local adaptation, and review those copies against local security and governance rules. Profiles and skills are not inherited automatically.

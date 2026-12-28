@@ -207,6 +207,16 @@ class FoundationValidationTest < Minitest::Test
     assert_includes stdout, "Foundation structure is valid."
   end
 
+  def test_public_factory_pilot_record_is_required
+    Dir.mktmpdir do |directory|
+      copy_repository(directory)
+      FileUtils.rm(File.join(directory, "docs/public-factory-pilot.md"))
+      _stdout, stderr, status = run_validator(directory)
+      refute status.success?
+      assert_includes stderr, "Missing required file: docs/public-factory-pilot.md"
+    end
+  end
+
   def test_checkout_initializes_sha256_repository
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/validate.yml"))
     checkout = workflow.fetch("jobs").fetch("validate").fetch("steps").find { |step| step.fetch("uses", "").start_with?("actions/checkout@") }

@@ -10,9 +10,14 @@ make a role read-only if it can execute shell commands.
 
 **Current disposition: runtime isolation is not verified for factory roles.**
 
-[ADR 0005](adr/0005-risk-based-runtime-security.md) assesses a proposed
-alternative for public, non-sensitive Factory work only. It is not approved:
-the existing no-tool-egress and containment requirements below remain in force.
+[ADR 0005](adr/0005-risk-based-runtime-security.md) is the historical
+assessment of an alternative for public, non-sensitive Factory work.
+The [4E decision](https://github.com/Benevolent-Mischief/factory/issues/10#issuecomment-8123969442)
+conditionally accepted a narrow pilot, not its immediate execution or this
+policy revision. The existing no-tool-egress and containment requirements
+below remain in force. See the [proposed pilot policy and blocked activation
+records](public-factory-pilot.md) for the exception, prerequisites and
+suspension procedure. Merging documentation alone does not activate a path.
 
 The Issue 6 smoke test observed VS Code Copilot sessions, shell diagnostics,
 and file creation, but did not demonstrate filesystem isolation or effective
@@ -432,6 +437,10 @@ maintainer must approve and merge under existing protections. No approval or
 residual-risk acceptance is implied by this document.
 
 ## Handover to issue 10B
+
+This is the historical 10A handover, not the current 4E decision or an
+activation record. For later evidence and the conditionally accepted but
+inactive pilot, see the [pilot record](public-factory-pilot.md).
 
 See the [10B evidence review](issue-18-runtime-security-evidence.md) for the
 revision-specific assessment, outstanding evidence and recommended dispositions.

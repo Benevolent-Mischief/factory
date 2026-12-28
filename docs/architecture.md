@@ -19,7 +19,7 @@ The proposed [hybrid team execution decision](adr/0003-hybrid-team-execution.md)
 
 The proposed [GitHub-native execution baseline](adr/0004-github-native-execution.md) adds a platform-native-first principle without changing ADRs 0001–0003. It does not establish that any cloud-agent setting is enabled or that runtime controls have been verified; issue #10 remains the operational validation gate.
 
-The [proposed risk-based runtime security assessment](adr/0005-risk-based-runtime-security.md) examines a possible public-workload alternative; it does not change the current no-tool-egress requirement or approve a workload.
+The [risk-based runtime security assessment](adr/0005-risk-based-runtime-security.md) is historical. The [4E pilot policy proposal and activation records](public-factory-pilot.md) describe a conditional Factory-only exception; the current no-tool-egress requirement remains in force and no workload is activated.
 
 ## User-facing delivery path
 
